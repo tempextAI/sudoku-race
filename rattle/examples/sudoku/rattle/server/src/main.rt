@@ -1,0 +1,37 @@
+//! Loopback server. Each worker calls the local Sudoku library.
+#![targets("x86_64-linux")]
+
+use std::net::TcpListener;
+use std::process::ExitCode;
+
+mod http;
+mod page;
+
+#[unconfined]
+fn main() -> ExitCode {
+    let listener = match TcpListener::bind("127.0.0.1:8080") {
+        Ok(listener) => listener,
+        Err(_) => return ExitCode::FAILURE,
+    };
+    // Four workers bound concurrency and allow spare browser connections.
+    for _ in 1..4 {
+        let worker = match listener.try_clone() {
+            Ok(worker) => worker,
+            Err(_) => return ExitCode::FAILURE,
+        };
+        // Detach the worker; the main thread also serves the listener.
+        drop(std::thread::spawn(move || serve(worker)));
+    }
+    serve(listener)
+}
+
+#[unconfined]
+fn serve(listener: TcpListener) -> ExitCode {
+    for stream in listener.incoming() {
+        match stream {
+            Ok(stream) => http::handle(stream),
+            Err(_) => return ExitCode::FAILURE,
+        }
+    }
+    ExitCode::SUCCESS
+}

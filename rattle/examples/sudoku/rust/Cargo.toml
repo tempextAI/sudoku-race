@@ -1,0 +1,12 @@
+[workspace]
+members = ["server", "solver"]
+resolver = "3"
+
+[workspace.package]
+authors = ["Tempext Corporation <no-reply@tempext.com>"]
+license = "LicenseRef-Tempext-Commercial"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,31 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.sudoku.crate.given use is_solution-given, search-search-given
+from Rattle.sudoku.specs use Apart, InRange, Keeps, cell, box
+from native.List use get_or
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+abbrev pub search-search {𝓁} : search-search-given {𝓁, _}
+search-search = record {
+  loop-i = λ now. now.best ≤ 81;
+  loop-choices = λ now. now.best < 81;
+}
+
+-- All earlier cells obey the rules, and their entries remain marked in each table.
+abbrev pub is_solution {𝓁} : is_solution-given {𝓁, _}
+is_solution = record {
+  loop-i = λ now.
+    (now.i ≤ 81)
+    × ((k : ℕ) → k < now.i → InRange now.grid.now k)
+    × ((k : ℕ) → k < now.i → Keeps now.puzzle.now now.grid.now k)
+    × ((k m : ℕ) → k < now.i → m < now.i → Apart now.grid.now k m)
+    × ((k : ℕ) → k < now.i → get_or now.rows (k / 9 * 10 + cell now.grid.now k) 0 ≡ 1)
+    × ((k : ℕ) → k < now.i → get_or now.columns (k % 9 * 10 + cell now.grid.now k) 0 ≡ 1)
+    × ((k : ℕ) → k < now.i → get_or now.boxes (box k * 10 + cell now.grid.now k) 0 ≡ 1);
+  loop-i-measure = λ now. 81 - now.i;
+}

@@ -1,0 +1,38 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from native.List use get_or
+
+-- A grid is a list of 81 numbers, row by row. 0 is an empty cell.
+
+abbrev pub cell : List ℕ → ℕ → ℕ
+cell grid i = get_or grid i 0
+
+-- The 3 × 3 box of cell i, numbered 0 to 8.
+abbrev pub box : ℕ → ℕ
+box i = i / 27 * 3 + i % 9 / 3
+
+-- Whether cells i and j share a row, a column or a box.
+abbrev pub same_unit : ℕ → ℕ → Bool
+same_unit i j = eqb (i / 9) (j / 9) || (eqb (i % 9) (j % 9) || eqb (box i) (box j))
+
+abbrev pub InRange : List ℕ → ℕ → Type 0
+InRange grid i = (1 ≤ cell grid i) × (cell grid i ≤ 9)
+
+-- A filled cell of the puzzle keeps its number in the solution.
+abbrev pub Keeps : List ℕ → List ℕ → ℕ → Type 0
+Keeps puzzle grid i = cell puzzle i ≢ 0 → cell grid i ≡ cell puzzle i
+
+-- Two cells of one row, column or box hold different numbers.
+abbrev pub Apart : List ℕ → ℕ → ℕ → Type 0
+Apart grid i j = i ≢ j → same_unit i j ≡ true → cell grid i ≢ cell grid j
+
+-- grid solves puzzle.
+abbrev pub Solves : List ℕ → List ℕ → Type 0
+Solves puzzle grid =
+  (length grid ≡ 81)
+  × ((i : ℕ) → i < 81 → InRange grid i)
+  × ((i : ℕ) → i < 81 → Keeps puzzle grid i)
+  × ((i j : ℕ) → i < 81 → j < 81 → Apart grid i j)

@@ -1,0 +1,26 @@
+name: Evidence
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    name: Source and measurements
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Compare the sources and reconstruct the table
+        working-directory: rattle/examples/sudoku
+        run: |
+          test -L rust/server/src/page.rs
+          test -L rattle/server/src/page.rt
+          node --test tools/parity.test.mjs tools/measurements.test.mjs
+          node cloudflare/build.mjs --preview

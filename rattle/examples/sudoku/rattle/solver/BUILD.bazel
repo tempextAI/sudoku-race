@@ -1,0 +1,13 @@
+load("//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "sudoku",
+    visibility = ["//examples/sudoku/rattle/server:__pkg__"],
+    deps = ["//library/std"],
+)
+
+rattle_test(
+    name = "sudoku_test",
+    size = "small",
+    crate = ":sudoku",
+)
