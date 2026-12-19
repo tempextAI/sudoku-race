@@ -4,7 +4,7 @@
 
 use crate::page;
 use std::hint::black_box;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
@@ -12,14 +12,20 @@ use std::time::{Duration, Instant};
 #[unconfined]
 fn read_head<'a>(stream: &mut TcpStream, buffer: &'a mut [u8]) -> Option<&'a str> {
     let mut len = 0;
+    // Check each possible terminator once, including those split across reads.
+    let mut end = 4;
     while len < buffer.len() {
-        let count = stream.read(&mut buffer[len..]).ok()?;
-        if count == 0 {
-            return None;
+        match stream.read(&mut buffer[len..]) {
+            Ok(0) => return None,
+            Ok(count) => len += count,
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(_) => return None,
         }
-        len += count;
-        if buffer[..len].ends_with(b"\r\n\r\n") {
-            return std::str::from_utf8(&buffer[..len]).ok();
+        while end <= len {
+            if buffer[..end].ends_with(b"\r\n\r\n") {
+                return std::str::from_utf8(&buffer[..end]).ok();
+            }
+            end += 1;
         }
     }
     None
@@ -27,7 +33,7 @@ fn read_head<'a>(stream: &mut TcpStream, buffer: &'a mut [u8]) -> Option<&'a str
 
 fn origin_header(head: &str) -> Option<String> {
     let mut origin = String::new();
-    for line in head.split("\r\n") {
+    for line in head.split("\r\n").skip(1) {
         let (key, value) = match line.split_once(':') {
             Some(pair) => pair,
             None => continue,

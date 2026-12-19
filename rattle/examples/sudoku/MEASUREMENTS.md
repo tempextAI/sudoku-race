@@ -5,8 +5,8 @@ The [raw CSV](samples.csv) contains 168 pairs from two separately compiled serve
 ## Method
 
 1. Run the [serial harness](tools/bench.mjs) on the six solvable boards in page order. The seventh board tests rejection of contradictory clues.
-2. Measure checked search first and search alone second. Both programs time mask construction, search and the selected final check with `Instant`. Each iteration passes its input and output through `black_box`.
-3. For each puzzle and setting, run two warm-up pairs and 12 measured pairs. Alternate the first server. Each server goes first six times in the measured pairs.
+2. Each round contains one checked pair and one search-only pair. Rotate which setting leads using a four-round pattern: checked, search-only, search-only, checked. Offset the pattern by puzzle index. Both programs time mask construction, search and the selected final check with `Instant`. Each iteration passes its input and output through `black_box`.
+3. For each puzzle, run two warm-up rounds and 12 measured rounds. Alternate the first server within each setting and reverse the server order for the other setting. Each of the four combinations of first setting and first server leads three measured rounds per puzzle.
 4. Check the final answer from every batch with the [independent validator](tools/reference.mjs). Require the same grid throughout all batches for a given puzzle.
 5. Divide total microseconds by attempts in each batch. Each batch contributes one observation. Report the median and full observed range of the 12 measured observations.
 
@@ -16,12 +16,12 @@ Microseconds per attempt: **median [minimum–maximum]**. Checked includes final
 
 | Puzzle | Attempts per batch | Rust checked | Rattle checked | Rust search | Rattle search |
 |---|---:|---:|---:|---:|---:|
-| Easy | 1000 | 2.3395 [2.307–2.431] | 2.2645 [2.231–2.371] | 2.1305 [2.039–2.21] | 2.139 [2.09–2.184] |
-| Medium | 1000 | 5.3725 [5.104–5.447] | 5.286 [5.202–5.912] | 5.1705 [5.075–5.204] | 5.108 [4.992–5.157] |
-| Hard (Arto Inkala) | 20 | 759.6 [728–820.4] | 800.15 [768.65–839.05] | 777.975 [753.6–868.65] | 813.975 [783.65–922.2] |
-| AI Escargot | 1000 | 9.3875 [9.267–9.491] | 9.1775 [9.068–9.581] | 9.155 [8.81–9.509] | 9.006 [8.656–9.243] |
-| 17 clues | 50 | 315.53 [308.84–330.84] | 326.69 [322.12–337.46] | 333.78 [305.74–524] | 338.02 [320.22–384.78] |
-| Against brute force | 10 | 3598.5 [3487.1–3647.2] | 3507.35 [3457.5–3639.2] | 3522.95 [3467.5–3751.8] | 3467.8 [3413.9–3499.9] |
+| Easy | 1000 | 2.2795 [2.238–2.319] | 2.2265 [2.151–2.29] | 2.065 [2.012–2.105] | 2.0665 [2.04–2.161] |
+| Medium | 1000 | 5.4075 [5.26–8.768] | 5.1925 [5.12–5.508] | 5.1575 [5.119–5.23] | 5.056 [4.942–5.111] |
+| Hard (Arto Inkala) | 20 | 748.6 [708.9–758.9] | 777.35 [754.75–787.9] | 737.75 [705.4–763.15] | 772.75 [747.85–793.6] |
+| AI Escargot | 1000 | 9.2055 [9.078–9.445] | 9.0205 [8.914–9.187] | 9.0095 [8.928–9.223] | 8.842 [8.746–9.001] |
+| 17 clues | 50 | 312.31 [301.22–330.18] | 322.21 [313.52–345.96] | 311.7 [302.34–318.08] | 319.87 [313.22–327.6] |
+| Against brute force | 10 | 3467 [3417.9–3535.2] | 3406.7 [3377.9–3652.4] | 3459.8 [3402.8–3665.8] | 3393.1 [3362.6–3495.8] |
 
 Each median uses the middle two batch averages. Decimal places reflect division of integer microseconds. All six checked ranges overlap.
 
@@ -37,8 +37,8 @@ Follow the [build instructions](README.md#run-locally). In `rattle/examples/sudo
 
 ```text
 26429e5651311111529a3e36cb9c67ed34cbfb9eba117bcba2ee8d99f463cbe6  build/rattle
-aa67f58de35c7d55308e308e6d09141e587dac11773355b943a3ed3208de06de  bazel-bin/examples/sudoku/rattle/server/server
-81927b11d967dc1d3ce501dbe7a5822a9fbf1ff1296151f13e4eb18f82b13530  sudoku-rust/server
+87c3dc0170a8cde983b3a5af1d68e69d7332504ef297b1dd788794f24bbcb8ba  bazel-bin/examples/sudoku/rattle/server/server
+beece64bd7a33d6749545cd529b90f969bc186b01269fbf68ed3ea4434d642d3  sudoku-rust/server
 ```
 
 [Historical run with different checker implementations](measurements/earlier/README.md)

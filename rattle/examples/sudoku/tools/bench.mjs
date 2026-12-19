@@ -35,10 +35,11 @@ console.error('Puzzle | checked | Rust median [min,max] | Rattle median [min,max
 for (const [index, [, name, puzzle]] of cases.entries()) {
   const n = batchSizes[index];
   let expected;
-  for (const checked of [true, false]) {
-    const samples = { rust: [], rattle: [] };
-    // Two warm-up pairs, then 12 measured pairs. Each engine goes first six times.
-    for (let round = 0; round < 14; round++) {
+  const samples = { true: { rust: [], rattle: [] }, false: { rust: [], rattle: [] } };
+  // Two warm-up rounds, then 12 measured. ABBA balances checker order against engine order.
+  for (let round = 0; round < 14; round++) {
+    const checkedFirst = [true, false, false, true][(round + index) % 4];
+    for (const checked of [checkedFirst, !checkedFirst]) {
       const order = Object.keys(ports);
       if ((round + index + Number(checked)) % 2) order.reverse();
       const pair = {};
@@ -47,11 +48,13 @@ for (const [index, [, name, puzzle]] of cases.entries()) {
         expected ??= a.grid;
         assert.equal(a.grid, expected);
         pair[engine] = a.micros;
-        if (round >= 2) samples[engine].push(a.micros / n);
+        if (round >= 2) samples[checked][engine].push(a.micros / n);
       }
       console.log([name, checked, n, round < 2 ? 'warmup' : 'sample', round + 1, order[0], pair.rust, pair.rattle].join(','));
     }
-    const summary = times => `${Number(median(times).toFixed(4))} [${Math.min(...times)},${Math.max(...times)}]`;
-    console.error(`${name} | ${checked} | ${summary(samples.rust)} | ${summary(samples.rattle)}`);
+  }
+  const summary = times => `${Number(median(times).toFixed(4))} [${Math.min(...times)},${Math.max(...times)}]`;
+  for (const checked of [true, false]) {
+    console.error(`${name} | ${checked} | ${summary(samples[checked].rust)} | ${summary(samples[checked].rattle)}`);
   }
 }

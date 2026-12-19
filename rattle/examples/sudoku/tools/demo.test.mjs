@@ -177,6 +177,46 @@ test('an idle browser connection does not delay either backend', async () => {
   }
 });
 
+async function rawResponse(port, first, rest = '') {
+  const socket = connect(port, '127.0.0.1');
+  try {
+    const signal = AbortSignal.timeout(2000);
+    await once(socket, 'connect', { signal });
+    socket.setEncoding('utf8');
+    let text = '';
+    socket.on('data', chunk => { text += chunk; });
+    const ended = once(socket, 'end', { signal });
+    socket.write(first);
+    if (rest) setImmediate(() => socket.write(rest));
+    await ended;
+    return text;
+  } finally {
+    socket.destroy();
+  }
+}
+
+for (const [port, engine] of [[8080, 'rattle'], [8081, 'rust']]) {
+  test(`${engine}: respond to the first complete head and close`, async () => {
+    const first = 'GET /info HTTP/1.1\r\nOrigin: http://localhost:8080\r\n\r\n';
+    const next = 'GET / HTTP/1.1\r\nOrigin: https://example.org\r\n\r\n';
+    for (const response of [
+      await rawResponse(port, first + 'extra'),
+      await rawResponse(port, first + next),
+      await rawResponse(port, first.slice(0, -2), '\r\nextra'),
+    ]) {
+      assert.match(response, /^HTTP\/1\.1 200 OK/);
+      assert.match(response, /Access-Control-Allow-Origin: http:\/\/localhost:8080\r\n/);
+      assert.equal(response.split('HTTP/1.1').length, 2);
+      assert.deepEqual(JSON.parse(response.split('\r\n\r\n')[1]), { engine });
+    }
+  });
+
+  test(`${engine}: parse the request line separately from Origin`, async () => {
+    const response = await rawResponse(port, 'Origin: https://example.org\r\n\r\n');
+    assert.match(response, /^HTTP\/1\.1 400 Bad Request/);
+  });
+}
+
 test('contradictory clues never win', async () => {
   const { $, run } = demo();
   $('#puzzle').value = '6';
