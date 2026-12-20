@@ -38,10 +38,13 @@ Alternatively, run `bazel-bin/examples/sudoku/rattle/server/server` and `~/sudok
 
 ## Modes and timing
 
+The large time above each board matches the timing metric in history. Below each board, **Round trip** measures the entire request in milliseconds. **Server** measures the average time per attempt in microseconds. Benchmark highlights the server average; Race and Marathon highlight the round trip.
+
 - **Race:** The browser dispatches both requests in one event-loop turn. Dispatch order alternates. Both replies must pass the browser checker. The lower browser time wins at 0.1 ms display resolution. Clocks include scheduling and transport through receipt of the response bodies. Grid validation and rendering wait for both timestamps.
 - **Benchmark:** One concurrent batch per server. Compare average server time within this batch only. Network time is excluded. Use the [serial benchmark and raw data](MEASUREMENTS.md) for repeat measurements.
-- **Marathon:** Six solvable puzzles and one deliberately contradictory puzzle. An unexpected refusal stops the marathon.
-- **Bug hunt:** Both searches intentionally ignore boxes. The switches control the final check independently. Reverse the switches to see either checker reject a wrong grid. This mode highlights conflicts.
+- **Marathon:** Both solvers must solve six puzzles and reject Broken on the last lap. The run stops on an unexpected result.
+- **Broken:** The two highlighted 5s in row 1 contradict each other. This puzzle tests rejection in every mode. Both solvers must reject it to pass.
+- **Bug hunt:** Both searches skip the 3×3 box rule. On Hard, switch one checker off to see the conflicting cells. Reverse the switches to try the other checker. The browser reports “Bug found” only for unchecked grids that preserve the clues and satisfy every row and column but violate a box.
 
 ## Verify
 

@@ -1,169 +1,169 @@
 puzzle,checked,attempts,phase,pair,first,rust_us_total,rattle_us_total
-Easy,true,1000,warmup,1,rattle,2324,2248
-Easy,false,1000,warmup,1,rust,2027,2107
-Easy,false,1000,warmup,2,rattle,2090,2151
-Easy,true,1000,warmup,2,rust,2305,2287
-Easy,false,1000,sample,3,rust,2105,2140
-Easy,true,1000,sample,3,rattle,2319,2290
-Easy,true,1000,sample,4,rust,2245,2243
-Easy,false,1000,sample,4,rattle,2012,2064
-Easy,true,1000,sample,5,rattle,2301,2240
-Easy,false,1000,sample,5,rust,2096,2126
-Easy,false,1000,sample,6,rattle,2089,2083
-Easy,true,1000,sample,6,rust,2275,2248
-Easy,false,1000,sample,7,rust,2105,2049
-Easy,true,1000,sample,7,rattle,2291,2199
-Easy,true,1000,sample,8,rust,2238,2245
-Easy,false,1000,sample,8,rattle,2080,2051
-Easy,true,1000,sample,9,rattle,2284,2211
-Easy,false,1000,sample,9,rust,2013,2161
-Easy,false,1000,sample,10,rattle,2038,2069
-Easy,true,1000,sample,10,rust,2247,2267
-Easy,false,1000,sample,11,rust,2020,2047
-Easy,true,1000,sample,11,rattle,2284,2151
-Easy,true,1000,sample,12,rust,2253,2213
-Easy,false,1000,sample,12,rattle,2055,2053
-Easy,true,1000,sample,13,rattle,2294,2192
-Easy,false,1000,sample,13,rust,2031,2104
-Easy,false,1000,sample,14,rattle,2075,2040
-Easy,true,1000,sample,14,rust,2269,2212
-Medium,false,1000,warmup,1,rattle,5122,4951
-Medium,true,1000,warmup,1,rust,5409,5250
-Medium,false,1000,warmup,2,rust,5162,4995
-Medium,true,1000,warmup,2,rattle,5415,5142
-Medium,true,1000,sample,3,rust,5475,5153
-Medium,false,1000,sample,3,rattle,5157,4963
-Medium,true,1000,sample,4,rattle,5455,5213
-Medium,false,1000,sample,4,rust,5220,5076
-Medium,false,1000,sample,5,rattle,5156,4994
-Medium,true,1000,sample,5,rust,5367,5227
-Medium,false,1000,sample,6,rust,5230,5081
-Medium,true,1000,sample,6,rattle,5411,5120
-Medium,true,1000,sample,7,rust,5432,5182
-Medium,false,1000,sample,7,rattle,5121,4960
-Medium,true,1000,sample,8,rattle,5260,5120
-Medium,false,1000,sample,8,rust,5168,5075
-Medium,false,1000,sample,9,rattle,5130,4942
-Medium,true,1000,sample,9,rust,5333,5203
-Medium,false,1000,sample,10,rust,5210,5103
-Medium,true,1000,sample,10,rattle,5418,5144
-Medium,true,1000,sample,11,rust,5278,5259
-Medium,false,1000,sample,11,rattle,5119,5072
-Medium,true,1000,sample,12,rattle,5404,5123
-Medium,false,1000,sample,12,rust,5158,5015
-Medium,false,1000,sample,13,rattle,5221,5111
-Medium,true,1000,sample,13,rust,5398,5249
-Medium,false,1000,sample,14,rust,5143,5040
-Medium,true,1000,sample,14,rattle,8768,5508
-Hard (Arto Inkala),false,20,warmup,1,rust,15144,15854
-Hard (Arto Inkala),true,20,warmup,1,rattle,15125,15167
-Hard (Arto Inkala),true,20,warmup,2,rust,14242,15721
-Hard (Arto Inkala),false,20,warmup,2,rattle,14250,15614
-Hard (Arto Inkala),true,20,sample,3,rattle,14475,15589
-Hard (Arto Inkala),false,20,sample,3,rust,14955,15451
-Hard (Arto Inkala),false,20,sample,4,rattle,15263,15108
-Hard (Arto Inkala),true,20,sample,4,rust,15178,15602
-Hard (Arto Inkala),false,20,sample,5,rust,14855,15459
-Hard (Arto Inkala),true,20,sample,5,rattle,14443,15151
-Hard (Arto Inkala),true,20,sample,6,rust,14671,15592
-Hard (Arto Inkala),false,20,sample,6,rattle,14742,14957
-Hard (Arto Inkala),true,20,sample,7,rattle,14979,15505
-Hard (Arto Inkala),false,20,sample,7,rust,14411,15097
-Hard (Arto Inkala),false,20,sample,8,rattle,14681,15074
-Hard (Arto Inkala),true,20,sample,8,rust,14965,15643
-Hard (Arto Inkala),false,20,sample,9,rust,14249,15761
-Hard (Arto Inkala),true,20,sample,9,rattle,14178,15254
-Hard (Arto Inkala),true,20,sample,10,rust,14992,15502
-Hard (Arto Inkala),false,20,sample,10,rattle,14108,15494
-Hard (Arto Inkala),true,20,sample,11,rattle,14889,15095
-Hard (Arto Inkala),false,20,sample,11,rust,14366,15466
-Hard (Arto Inkala),false,20,sample,12,rattle,15019,15338
-Hard (Arto Inkala),true,20,sample,12,rust,15177,15368
-Hard (Arto Inkala),false,20,sample,13,rust,14768,15620
-Hard (Arto Inkala),true,20,sample,13,rattle,15039,15727
-Hard (Arto Inkala),true,20,sample,14,rust,15073,15758
-Hard (Arto Inkala),false,20,sample,14,rattle,15263,15872
-AI Escargot,true,1000,warmup,1,rust,9185,9054
-AI Escargot,false,1000,warmup,1,rattle,9854,8820
-AI Escargot,true,1000,warmup,2,rattle,9268,8828
-AI Escargot,false,1000,warmup,2,rust,8800,8753
-AI Escargot,false,1000,sample,3,rattle,9009,8922
-AI Escargot,true,1000,sample,3,rust,9121,9080
-AI Escargot,false,1000,sample,4,rust,8996,8899
-AI Escargot,true,1000,sample,4,rattle,9083,9155
-AI Escargot,true,1000,sample,5,rust,9445,8986
-AI Escargot,false,1000,sample,5,rattle,9223,8811
-AI Escargot,true,1000,sample,6,rattle,9206,8949
-AI Escargot,false,1000,sample,6,rust,9068,8831
-AI Escargot,false,1000,sample,7,rattle,8948,8770
-AI Escargot,true,1000,sample,7,rust,9078,8947
-AI Escargot,false,1000,sample,8,rust,8970,9001
-AI Escargot,true,1000,sample,8,rattle,9273,9030
-AI Escargot,true,1000,sample,9,rust,9133,8952
-AI Escargot,false,1000,sample,9,rattle,9010,8767
-AI Escargot,true,1000,sample,10,rattle,9253,8914
-AI Escargot,false,1000,sample,10,rust,9030,8853
-AI Escargot,false,1000,sample,11,rattle,9031,8820
-AI Escargot,true,1000,sample,11,rust,9274,9132
-AI Escargot,false,1000,sample,12,rust,8981,8863
-AI Escargot,true,1000,sample,12,rattle,9205,9187
-AI Escargot,true,1000,sample,13,rust,9344,9034
-AI Escargot,false,1000,sample,13,rattle,9028,8895
-AI Escargot,true,1000,sample,14,rattle,9195,9011
-AI Escargot,false,1000,sample,14,rust,8928,8746
-17 clues,true,50,warmup,1,rattle,16064,16674
-17 clues,false,50,warmup,1,rust,15778,16308
-17 clues,false,50,warmup,2,rattle,15416,15984
-17 clues,true,50,warmup,2,rust,15546,16356
-17 clues,false,50,sample,3,rust,15678,15931
-17 clues,true,50,sample,3,rattle,15612,16154
-17 clues,true,50,sample,4,rust,15785,16387
-17 clues,false,50,sample,4,rattle,15492,16095
-17 clues,true,50,sample,5,rattle,15629,15959
-17 clues,false,50,sample,5,rust,15719,16335
-17 clues,false,50,sample,6,rattle,15904,16102
-17 clues,true,50,sample,6,rust,16509,17298
-17 clues,false,50,sample,7,rust,15696,16354
-17 clues,true,50,sample,7,rattle,15855,16234
-17 clues,true,50,sample,8,rust,15598,16248
-17 clues,false,50,sample,8,rattle,15679,16380
-17 clues,true,50,sample,9,rattle,15497,16353
-17 clues,false,50,sample,9,rust,15758,16050
-17 clues,false,50,sample,10,rattle,15278,15811
-17 clues,true,50,sample,10,rust,15407,16067
-17 clues,false,50,sample,11,rust,15305,15827
-17 clues,true,50,sample,11,rattle,15619,15870
-17 clues,true,50,sample,12,rust,15386,15790
-17 clues,false,50,sample,12,rattle,15396,15840
-17 clues,true,50,sample,13,rattle,15675,15676
-17 clues,false,50,sample,13,rust,15225,15937
-17 clues,false,50,sample,14,rattle,15117,15661
-17 clues,true,50,sample,14,rust,15061,15729
-Against brute force,false,10,warmup,1,rattle,34424,33860
-Against brute force,true,10,warmup,1,rust,34575,34147
-Against brute force,false,10,warmup,2,rust,34496,33946
-Against brute force,true,10,warmup,2,rattle,34344,33731
-Against brute force,true,10,sample,3,rust,34709,34075
-Against brute force,false,10,sample,3,rattle,36658,34958
-Against brute force,true,10,sample,4,rattle,35017,34339
-Against brute force,false,10,sample,4,rust,34664,33991
-Against brute force,false,10,sample,5,rattle,34756,34483
-Against brute force,true,10,sample,5,rust,35352,34350
-Against brute force,false,10,sample,6,rust,34615,34005
-Against brute force,true,10,sample,6,rattle,34445,33938
-Against brute force,true,10,sample,7,rust,34495,33985
-Against brute force,false,10,sample,7,rattle,34398,33626
-Against brute force,true,10,sample,8,rattle,34631,33779
-Against brute force,false,10,sample,8,rust,34517,33777
-Against brute force,false,10,sample,9,rattle,34525,33749
-Against brute force,true,10,sample,9,rust,34179,33996
-Against brute force,false,10,sample,10,rust,34386,34082
-Against brute force,true,10,sample,10,rattle,34456,36524
-Against brute force,true,10,sample,11,rust,34937,34437
-Against brute force,false,10,sample,11,rattle,34816,33932
-Against brute force,true,10,sample,12,rattle,34907,34059
-Against brute force,false,10,sample,12,rust,34902,33930
-Against brute force,false,10,sample,13,rattle,34581,33850
-Against brute force,true,10,sample,13,rust,34716,34134
-Against brute force,false,10,sample,14,rust,34028,33819
-Against brute force,true,10,sample,14,rattle,34615,34050
+Easy,true,1000,warmup,1,rattle,2309,2215
+Easy,false,1000,warmup,1,rust,2097,2105
+Easy,false,1000,warmup,2,rattle,2184,2086
+Easy,true,1000,warmup,2,rust,2324,2323
+Easy,false,1000,sample,3,rust,2089,2135
+Easy,true,1000,sample,3,rattle,2283,2226
+Easy,true,1000,sample,4,rust,2313,2217
+Easy,false,1000,sample,4,rattle,2148,2130
+Easy,true,1000,sample,5,rattle,2318,2213
+Easy,false,1000,sample,5,rust,2121,2095
+Easy,false,1000,sample,6,rattle,2101,2131
+Easy,true,1000,sample,6,rust,2326,2253
+Easy,false,1000,sample,7,rust,2105,2083
+Easy,true,1000,sample,7,rattle,2314,2256
+Easy,true,1000,sample,8,rust,2290,2299
+Easy,false,1000,sample,8,rattle,2103,2067
+Easy,true,1000,sample,9,rattle,2306,2267
+Easy,false,1000,sample,9,rust,2092,2089
+Easy,false,1000,sample,10,rattle,2081,2108
+Easy,true,1000,sample,10,rust,2314,2287
+Easy,false,1000,sample,11,rust,2106,2112
+Easy,true,1000,sample,11,rattle,2509,2256
+Easy,true,1000,sample,12,rust,2432,2248
+Easy,false,1000,sample,12,rattle,2100,2135
+Easy,true,1000,sample,13,rattle,2307,2203
+Easy,false,1000,sample,13,rust,2098,2082
+Easy,false,1000,sample,14,rattle,2069,2122
+Easy,true,1000,sample,14,rust,2313,2262
+Medium,false,1000,warmup,1,rattle,5269,5187
+Medium,true,1000,warmup,1,rust,5455,5328
+Medium,false,1000,warmup,2,rust,5158,5226
+Medium,true,1000,warmup,2,rattle,5515,5289
+Medium,true,1000,sample,3,rust,5509,5348
+Medium,false,1000,sample,3,rattle,5272,5118
+Medium,true,1000,sample,4,rattle,5458,5328
+Medium,false,1000,sample,4,rust,5249,5227
+Medium,false,1000,sample,5,rattle,5284,5099
+Medium,true,1000,sample,5,rust,5471,5275
+Medium,false,1000,sample,6,rust,5248,5185
+Medium,true,1000,sample,6,rattle,5516,5329
+Medium,true,1000,sample,7,rust,5495,5646
+Medium,false,1000,sample,7,rattle,5303,5165
+Medium,true,1000,sample,8,rattle,5444,5321
+Medium,false,1000,sample,8,rust,5269,5190
+Medium,false,1000,sample,9,rattle,5481,5195
+Medium,true,1000,sample,9,rust,5575,5330
+Medium,false,1000,sample,10,rust,5246,5134
+Medium,true,1000,sample,10,rattle,5451,5022
+Medium,true,1000,sample,11,rust,5536,5866
+Medium,false,1000,sample,11,rattle,5415,5134
+Medium,true,1000,sample,12,rattle,5501,5341
+Medium,false,1000,sample,12,rust,5178,5216
+Medium,false,1000,sample,13,rattle,5040,5194
+Medium,true,1000,sample,13,rust,5530,5230
+Medium,false,1000,sample,14,rust,5027,5174
+Medium,true,1000,sample,14,rattle,5437,5222
+Hard (Arto Inkala),false,20,warmup,1,rust,15737,16439
+Hard (Arto Inkala),true,20,warmup,1,rattle,16281,15815
+Hard (Arto Inkala),true,20,warmup,2,rust,15412,16346
+Hard (Arto Inkala),false,20,warmup,2,rattle,15943,16327
+Hard (Arto Inkala),true,20,sample,3,rattle,15170,15879
+Hard (Arto Inkala),false,20,sample,3,rust,15807,16894
+Hard (Arto Inkala),false,20,sample,4,rattle,15463,16155
+Hard (Arto Inkala),true,20,sample,4,rust,15535,16800
+Hard (Arto Inkala),false,20,sample,5,rust,15918,16300
+Hard (Arto Inkala),true,20,sample,5,rattle,16144,16700
+Hard (Arto Inkala),true,20,sample,6,rust,15239,16450
+Hard (Arto Inkala),false,20,sample,6,rattle,16765,16307
+Hard (Arto Inkala),true,20,sample,7,rattle,16698,17042
+Hard (Arto Inkala),false,20,sample,7,rust,16363,17073
+Hard (Arto Inkala),false,20,sample,8,rattle,16092,15949
+Hard (Arto Inkala),true,20,sample,8,rust,15770,17083
+Hard (Arto Inkala),false,20,sample,9,rust,16268,16539
+Hard (Arto Inkala),true,20,sample,9,rattle,16204,16408
+Hard (Arto Inkala),true,20,sample,10,rust,15682,16393
+Hard (Arto Inkala),false,20,sample,10,rattle,16090,15504
+Hard (Arto Inkala),true,20,sample,11,rattle,15519,15431
+Hard (Arto Inkala),false,20,sample,11,rust,14800,16322
+Hard (Arto Inkala),false,20,sample,12,rattle,15190,15971
+Hard (Arto Inkala),true,20,sample,12,rust,15685,19099
+Hard (Arto Inkala),false,20,sample,13,rust,15157,16233
+Hard (Arto Inkala),true,20,sample,13,rattle,15517,16226
+Hard (Arto Inkala),true,20,sample,14,rust,15368,15893
+Hard (Arto Inkala),false,20,sample,14,rattle,15871,15437
+AI Escargot,true,1000,warmup,1,rust,9236,9275
+AI Escargot,false,1000,warmup,1,rattle,9082,8994
+AI Escargot,true,1000,warmup,2,rattle,9277,8631
+AI Escargot,false,1000,warmup,2,rust,9100,9227
+AI Escargot,false,1000,sample,3,rattle,8888,9008
+AI Escargot,true,1000,sample,3,rust,9201,9034
+AI Escargot,false,1000,sample,4,rust,9059,9074
+AI Escargot,true,1000,sample,4,rattle,9292,8578
+AI Escargot,true,1000,sample,5,rust,9521,9136
+AI Escargot,false,1000,sample,5,rattle,9066,9326
+AI Escargot,true,1000,sample,6,rattle,9188,9074
+AI Escargot,false,1000,sample,6,rust,9263,9067
+AI Escargot,false,1000,sample,7,rattle,8994,9300
+AI Escargot,true,1000,sample,7,rust,9287,9247
+AI Escargot,false,1000,sample,8,rust,9266,8710
+AI Escargot,true,1000,sample,8,rattle,9303,9212
+AI Escargot,true,1000,sample,9,rust,9316,9111
+AI Escargot,false,1000,sample,9,rattle,9079,8940
+AI Escargot,true,1000,sample,10,rattle,9297,9089
+AI Escargot,false,1000,sample,10,rust,9108,8953
+AI Escargot,false,1000,sample,11,rattle,9073,8917
+AI Escargot,true,1000,sample,11,rust,9282,9098
+AI Escargot,false,1000,sample,12,rust,9089,9049
+AI Escargot,true,1000,sample,12,rattle,9320,9048
+AI Escargot,true,1000,sample,13,rust,9211,8825
+AI Escargot,false,1000,sample,13,rattle,9003,8943
+AI Escargot,true,1000,sample,14,rattle,9247,9026
+AI Escargot,false,1000,sample,14,rust,9012,9299
+17 clues,true,50,warmup,1,rattle,15815,16877
+17 clues,false,50,warmup,1,rust,15697,16442
+17 clues,false,50,warmup,2,rattle,16287,17106
+17 clues,true,50,warmup,2,rust,16508,17693
+17 clues,false,50,sample,3,rust,16846,17180
+17 clues,true,50,sample,3,rattle,16617,16841
+17 clues,true,50,sample,4,rust,15879,16486
+17 clues,false,50,sample,4,rattle,15621,16357
+17 clues,true,50,sample,5,rattle,16104,16571
+17 clues,false,50,sample,5,rust,15687,17449
+17 clues,false,50,sample,6,rattle,16848,16539
+17 clues,true,50,sample,6,rust,16387,16575
+17 clues,false,50,sample,7,rust,15814,16464
+17 clues,true,50,sample,7,rattle,16119,16383
+17 clues,true,50,sample,8,rust,15443,15998
+17 clues,false,50,sample,8,rattle,15933,16447
+17 clues,true,50,sample,9,rattle,15898,16787
+17 clues,false,50,sample,9,rust,15882,17168
+17 clues,false,50,sample,10,rattle,16172,16597
+17 clues,true,50,sample,10,rust,16273,17150
+17 clues,false,50,sample,11,rust,16519,16552
+17 clues,true,50,sample,11,rattle,15973,16382
+17 clues,true,50,sample,12,rust,15865,16846
+17 clues,false,50,sample,12,rattle,16764,16745
+17 clues,true,50,sample,13,rattle,15921,17067
+17 clues,false,50,sample,13,rust,16100,17075
+17 clues,false,50,sample,14,rattle,15973,16491
+17 clues,true,50,sample,14,rust,15734,17161
+Against brute force,false,10,warmup,1,rattle,36081,35320
+Against brute force,true,10,warmup,1,rust,36203,35899
+Against brute force,false,10,warmup,2,rust,36856,35098
+Against brute force,true,10,warmup,2,rattle,36176,34619
+Against brute force,true,10,sample,3,rust,35350,35064
+Against brute force,false,10,sample,3,rattle,36265,37789
+Against brute force,true,10,sample,4,rattle,35920,35033
+Against brute force,false,10,sample,4,rust,36096,35000
+Against brute force,false,10,sample,5,rattle,36212,34395
+Against brute force,true,10,sample,5,rust,36207,40951
+Against brute force,false,10,sample,6,rust,41077,34833
+Against brute force,true,10,sample,6,rattle,37622,35476
+Against brute force,true,10,sample,7,rust,36070,35130
+Against brute force,false,10,sample,7,rattle,36012,34896
+Against brute force,true,10,sample,8,rattle,36729,35143
+Against brute force,false,10,sample,8,rust,36937,34759
+Against brute force,false,10,sample,9,rattle,35734,34752
+Against brute force,true,10,sample,9,rust,35806,35198
+Against brute force,false,10,sample,10,rust,35721,35074
+Against brute force,true,10,sample,10,rattle,35984,34969
+Against brute force,true,10,sample,11,rust,35717,34741
+Against brute force,false,10,sample,11,rattle,35693,34652
+Against brute force,true,10,sample,12,rattle,35806,35502
+Against brute force,false,10,sample,12,rust,35975,35429
+Against brute force,false,10,sample,13,rattle,35746,34532
+Against brute force,true,10,sample,13,rust,36905,35522
+Against brute force,false,10,sample,14,rust,36447,35326
+Against brute force,true,10,sample,14,rattle,36329,35251
