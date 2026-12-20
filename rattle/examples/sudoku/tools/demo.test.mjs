@@ -22,6 +22,9 @@ class Element {
   addEventListener(event, fn) { this[event] = fn; }
   setAttribute(key, value) { this[key] = value; }
   appendChild(el) { this.children.push(el); }
+  replaceChildren(...nodes) {
+    this.textContent = nodes.map(node => typeof node === 'string' ? node : node.textContent).join('');
+  }
   add(el) { this.appendChild(el); }
   prepend(el) { this.children.unshift(el); }
   querySelector(s) {
@@ -40,10 +43,10 @@ function demo(simulation) {
     $(`#${id}`).checked = html.includes(`id="${id}" checked`);
   }
   $('#repeat').value = '1';
-  const requests = [], countdown = [], paired = [];
+  const requests = [], countdown = [], paired = [], frames = [];
   const context = vm.createContext({
     document, Option: Element, location: new URL(base), AbortSignal, performance: simulation?.clock ?? performance,
-    requestAnimationFrame: () => {},
+    requestAnimationFrame: fn => frames.push(fn),
     setTimeout(fn, ms) {
       if ($('#countdown').style.display === 'grid') countdown.push([$('#countdown').textContent, ms]);
       queueMicrotask(fn);
@@ -67,6 +70,8 @@ function demo(simulation) {
     assert.equal(clues('#rust').length, 81);
     assert.equal(requests.length, 0, 'no solving before the countdown');
     await finished;
+    // A queued frame can run after the response has been painted.
+    for (const frame of frames.splice(0)) frame();
     assert.ok(!$('#go').disabled);
     assert.deepEqual(countdown, [[3, 1000], [2, 1000], [1, 1000]]);
     assert.ok(requests.length >= 2);
@@ -124,18 +129,58 @@ test('capture both times before drawing; alternate the first request without swa
   $('#repeat').value = '100';
   await run();
   assert.match($('#headline').textContent, /Tie/);
+  for (const id of ['#rust', '#rattle']) assert.equal($(id).querySelector('.clock').textContent, '1.5 µs/attempt');
   mode('race');
   await run();
   assert.match($('#headline').textContent, /Invalid answer/);
   await run();
   assert.match($('#headline').textContent, /Server error/);
+  assert.equal($('#rattle').querySelector('.clock').textContent, '—');
+});
+
+test('primary time, winner and history agree when the faster server finishes the round trip last', async () => {
+  let now = 0;
+  const { $, mode, run } = demo({
+    clock: { now: () => now },
+    fetch(url) {
+      const rust = url.port === '8081';
+      const body = {
+        engine: rust ? 'rust' : 'rattle', checked: true, status: 'solved',
+        n: Number(url.searchParams.get('n')), micros: rust ? 150 : 250,
+        grid: '812753649943682175675491283154237896369845721287169534521974368438526917796318452',
+      };
+      return new Promise(resolve => {
+        const ready = () => {
+          now += rust ? 2 : 4;
+          resolve({ ok: true, text: async () => JSON.stringify(body) });
+        };
+        if (rust) setImmediate(ready); else queueMicrotask(ready);
+      });
+    },
+  });
+  await run();
+  assert.equal($('#headline').textContent, 'Rattle wins by 2.0 ms');
+  const race = $('#history').children[0];
+  mode('bench');
+  $('#repeat').value = '100';
+  await run();
+  assert.equal($('#headline').textContent, 'Rust · lower average this batch');
+  for (const [i, id, avg, trip] of [[3, '#rust', '1.5 µs/attempt', '6.0 ms'], [4, '#rattle', '2.5 µs/attempt', '4.0 ms']]) {
+    assert.equal(race.children[i].textContent, trip);
+    assert.equal($('#history').children[0].children[i].textContent, avg);
+    assert.equal($(id).querySelector('.clock').textContent, avg);
+    assert.equal($(id).querySelector('.stats').textContent, `Server: ${avg} · Round trip: ${trip} · Checker on`);
+  }
 });
 
 test('race and benchmark compare checked answers; clock precision is 0.1 ms', async () => {
   const { $, mode, run } = demo();
   assert.deepEqual(await run(), ['0:1:1', '0:1:1']);
-  for (const id of ['#rust', '#rattle']) {
-    assert.match($(id).querySelector('.clock').innerHTML, /^\d+\.\d<small> ms/);
+  for (const [i, id] of [[3, '#rust'], [4, '#rattle']]) {
+    const time = $(id).querySelector('.clock').textContent;
+    assert.match(time, /^\d+\.\d ms$/);
+    assert.equal($('#history').children[0].children[i].textContent, time);
+    assert.ok($(id).querySelector('.stats').textContent.startsWith(`Round trip: ${time} · Server: `));
     assert.match($(id).querySelector('.verdict').textContent, /Solved/);
   }
   const solved = id => $(id).querySelector('.grid').children.map(cell => cell.textContent).join('');
@@ -147,21 +192,50 @@ test('race and benchmark compare checked answers; clock precision is 0.1 ms', as
   assert.deepEqual(await run(), ['0:1:10', '0:1:10']);
 });
 
-test('bug hunt can reverse the checkers; marathon resets both and records seven laps', async () => {
+test('Bug hunt distinguishes box conflicts from checked refusals with all four settings', async () => {
   const { $, mode, run } = demo();
   mode('bug');
-  assert.deepEqual(await run(), ['1:0:1', '1:1:1']);
-  assert.match($('#rust').querySelector('.verdict').textContent, /Wrong/);
-  assert.match($('#rattle').querySelector('.verdict').textContent, /Refused/);
-  assert.equal($('#rust').querySelector('.place').textContent, '');
-  $('#rust-check').checked = true;
+  for (const [rust, rattle] of [[false, true], [true, false], [false, false], [true, true]]) {
+    $('#rust-check').checked = rust;
+    $('#rattle-check').checked = rattle;
+    assert.deepEqual(await run(), [rust, rattle].map(on => `1:${Number(on)}:1`));
+    const row = $('#history').children[0].children;
+    assert.match($('#headline').textContent, rust && rattle ? /Both checkers on/ : /Bug found/);
+    assert.equal(row[5].textContent, $('#headline').textContent);
+    for (const [id, checked, column] of [['#rust', rust, 3], ['#rattle', rattle, 4]]) {
+      const side = $(id);
+      assert.match(side.querySelector('.verdict').textContent, checked ? /No grid returned/ : /47 cells with box conflicts/);
+      assert.equal(side.querySelector('.grid').children.filter(c => c.className === 'clash').length, checked ? 0 : 47);
+      assert.equal(side.querySelector('.place').textContent, '');
+      assert.equal(row[column].textContent, side.querySelector('.clock').textContent + (checked ? '\nNo grid' : '\nBox conflicts'));
+    }
+  }
+});
+
+test('Marathon resets both checkers and counts the rejection test as a passed lap', async () => {
+  const { $, mode, run } = demo();
+  mode('bug');
   $('#rattle-check').checked = false;
-  assert.deepEqual(await run(), ['1:1:1', '1:0:1']);
-  assert.match($('#rattle').querySelector('.verdict').textContent, /Wrong/);
   mode('marathon');
+  const history = $('#history');
+  let laps = 0;
+  history.prepend = row => {
+    history.children.unshift(row);
+    const times = ['#rust', '#rattle'].map(id => $(id).querySelector('.clock').textContent);
+    assert.deepEqual(row.children.slice(3, 5).map(cell => cell.textContent), times);
+    for (const time of times) assert.match(time, /^\d+\.\d ms$/);
+    if (++laps === 7) {
+      assert.equal(row.children[5].textContent, 'Passed · both rejected the duplicate 5s');
+      return;
+    }
+    const [rust, rattle] = times.map(parseFloat);
+    const expected = rust === rattle ? 'Tie at timer precision'
+      : `${rust < rattle ? 'Rust' : 'Rattle'} wins by ${Math.abs(rust - rattle).toFixed(1)} ms`;
+    assert.equal(row.children[5].textContent, expected);
+  };
   assert.deepEqual(await run(), Array(14).fill('0:1:1'));
-  assert.equal($('#history').children.length, 9);
-  assert.match($('#headline').textContent, /6 .*1 /);
+  assert.equal(history.children.length, 7);
+  assert.equal($('#headline').textContent, 'Marathon passed · 6 solved, 1 correctly rejected by both');
 });
 
 test('an idle browser connection does not delay either backend', async () => {
@@ -217,10 +291,51 @@ for (const [port, engine] of [[8080, 'rattle'], [8081, 'rust']]) {
   });
 }
 
-test('contradictory clues never win', async () => {
-  const { $, run } = demo();
+test('Broken highlights the two 5s and counts both rejections as success in every selectable mode', async () => {
+  const { $, mode, run } = demo();
+  $('#puzzle').value = '6';
+  $('#repeat').value = '100';
+  for (const name of ['race', 'bench', 'bug']) {
+    mode(name);
+    assert.match($('#mode-note').textContent, /two 5s in row 1/);
+    await run();
+    const row = $('#history').children[0].children;
+    assert.equal($('#headline').textContent, 'Passed · both rejected the duplicate 5s');
+    assert.equal(row[5].textContent, $('#headline').textContent);
+    for (const [column, id] of [[3, '#rust'], [4, '#rattle']]) {
+      const side = $(id);
+      assert.equal(side.querySelector('.place').textContent, '');
+      assert.equal(side.querySelector('.verdict').textContent, 'Passed · duplicate 5s rejected');
+      assert.equal(row[column].textContent, side.querySelector('.clock').textContent);
+      const cells = side.querySelector('.grid').children;
+      assert.deepEqual(cells.filter(c => c.className === 'clash'), cells.slice(0, 2));
+      assert.match(cells[0]['aria-label'], /conflict 5/);
+    }
+  }
+  $('#puzzle').value = '2';
+  $('#puzzle').change();
+  assert.match($('#mode-note').textContent, /3×3/);
+  assert.ok($('#rust').querySelector('.grid').children.every(c => c.className !== 'clash'));
+});
+
+test('a malformed refusal or an unexpected grid cannot pass a rejection test', async () => {
+  let status = 'none';
+  const { $, mode, run } = demo({
+    fetch(url) {
+      const rust = url.port === '8081';
+      const body = { engine: rust ? 'rust' : 'rattle', status: 'none', checked: url.searchParams.get('c') === '1', n: 1, micros: 0 };
+      if (rust) Object.assign(body, { status, grid: '1'.repeat(81) });
+      return { ok: true, text: async () => JSON.stringify(body) };
+    },
+  });
   $('#puzzle').value = '6';
   await run();
-  assert.match($('#headline').textContent, /No valid pair · no winner/);
-  for (const id of ['#rust', '#rattle']) assert.equal($(id).querySelector('.place').textContent, '');
+  assert.match($('#headline').textContent, /Server error/);
+  status = 'solved';
+  await run();
+  assert.match($('#headline').textContent, /Invalid answer/);
+  $('#puzzle').value = '2';
+  mode('bug');
+  await run();
+  assert.match($('#headline').textContent, /Invalid answer/);
 });

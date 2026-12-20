@@ -2,7 +2,7 @@
 
 Race two independently compiled Sudoku solvers. Compare the executable source, inspect each timing boundary and try a deliberate search bug. Rattle checks a proof at build time: **every grid its checked solver returns preserves the clues and satisfies every row, column and box**.
 
-[Compare the code](rattle/examples/sudoku/README.md#compare-the-code) · [Read the specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [See the measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
+[Live demo](https://sudoku.tempext.ai/) · [Compare the code](rattle/examples/sudoku/README.md#compare-the-code) · [Read the specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [See the measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
 
 ![Rust and Rattle start with the same Sudoku clues.](rattle/examples/sudoku/cloudflare/race.png)
 
@@ -40,6 +40,6 @@ From that directory, follow [build, test and run](rattle/examples/sudoku/README.
 
 ## Project information
 
-This private candidate builds on [Anthropic’s Rattle](https://github.com/anthropics/rattle). The [dependencies and rights record](DEPENDENCIES.md) identifies the pinned upstream terms and the candidate's release status. Run `./tools/check-upstream.sh` from the project root to compare the pin with upstream `main`.
+Published by Tempext Corporation (dba Tempext AI) on [tempext.ai](https://tempext.ai/) and built on [Anthropic’s Rattle](https://github.com/anthropics/rattle). The [dependencies and rights record](DEPENDENCIES.md) identifies the pinned upstream terms and workspace license metadata. Run `./tools/check-upstream.sh` from the project root to compare the pin with upstream `main`.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)

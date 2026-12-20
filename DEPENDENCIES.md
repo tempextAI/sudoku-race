@@ -1,6 +1,6 @@
 # Dependencies and rights
 
-This private review candidate uses `LicenseRef-Tempext-Commercial` in the [workspace manifest](rattle/examples/sudoku/rust/Cargo.toml). Public distribution requires final release approval and matching notices.
+First-party Tempext code uses `LicenseRef-Tempext-Commercial` (`publish = false`) in the [workspace manifest](rattle/examples/sudoku/rust/Cargo.toml), Copyright 2026 Tempext Corporation. Upstream Rattle terms remain governed by their Apache-2.0 license and NOTICE below.
 
 | Input | Source and role |
 |---|---|

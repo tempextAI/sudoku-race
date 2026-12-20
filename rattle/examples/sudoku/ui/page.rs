@@ -46,7 +46,7 @@ pub const PAGE: &str = r##"<!doctype html>
   article { border-top: 5px solid var(--accent); min-width: 0; }
   .lane { padding: 9px 0; gap: 4px; color: var(--accent); }
   .clock { font: 650 clamp(18px, 3.4vw, 34px)/1.2 ui-monospace, Menlo, monospace; letter-spacing: -.045em; color: var(--ink); }
-  .clock small { letter-spacing: normal; }
+  .clock small { letter-spacing: normal; font: 500 13px/1.2 system-ui, sans-serif; }
   .grid { display: grid; grid-template: repeat(9, 1fr) / repeat(9, 1fr); aspect-ratio: 1; background: var(--board); border: 2px solid var(--ink); }
   .grid div { display: grid; place-items: center; font: 680 clamp(11px, 3vw, 25px)/1 system-ui, sans-serif; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .grid div:nth-child(3n) { border-right: 2px solid var(--ink); }
@@ -63,6 +63,8 @@ pub const PAGE: &str = r##"<!doctype html>
   table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; font-variant-numeric: tabular-nums; }
   th, td { border-bottom: 1px solid var(--rule); padding: 9px 10px 9px 0; white-space: nowrap; }
   th { color: var(--dim); font-weight: 600; }
+  td:nth-child(4), td:nth-child(5) { white-space: pre-line; }
+  td:last-child { white-space: normal; }
   @media (max-width: 680px) {
     main { width: calc(100% - 20px); margin-top: 10px; }
     header, .controls, .status { gap: 6px; }
@@ -130,7 +132,7 @@ pub const PAGE: &str = r##"<!doctype html>
       <tbody id="history"></tbody>
     </table>
   </div>
-  <footer>Clocks include network time. Server times cover the search and any final check. Both solvers use the same algorithm. Rattle also proves at build time that every checked grid it returns solves the puzzle.</footer>
+  <footer>Round trip includes the network and the entire batch. Server time averages the search and any final check over all attempts. Both solvers use the same algorithm. Rattle also proves at build time that every checked grid it returns solves the puzzle.</footer>
 </main>
 <script>
   const PUZZLES = [
@@ -142,11 +144,12 @@ pub const PAGE: &str = r##"<!doctype html>
     ['Against brute force', '000000000000003085001020000000507000004000100090000000500000073002010000000040009'],
     ['Broken (two 5s in a row)', '550070000600195000098000060800060003400803001700020006060000280000419005000080079'],
   ];
+  const broken = PUZZLES.at(-1)[1];
   const modes = {
-    race: ['Race', 'If both answers are valid, the first reply wins.'],
-    bench: ['Benchmark', 'One concurrent batch per server. Compare the averages for this run only.'],
-    marathon: ['Marathon', 'Seven puzzles, one shared start per lap. The last puzzle has conflicting clues.'],
-    bug: ['Bug hunt', 'Both searches ignore boxes. Swap the checkers to see which server rejects the grid.'],
+    race: ['Race', 'Round trip (ms) · If both answers are valid, the first reply wins.'],
+    bench: ['Benchmark', 'Server average (µs/attempt) · Lower is faster. Both batches run concurrently.'],
+    marathon: ['Marathon', 'Six puzzles, then a rejection test. Round trip (ms) per lap.'],
+    bug: ['Bug hunt', 'Both searches skip the 3×3 box rule. Turn a checker off to reveal the conflicts.'],
   };
   const $ = (s, el = document) => el.querySelector(s);
   const select = $('#puzzle'), headline = $('#headline'), go = $('#go');
@@ -175,18 +178,32 @@ pub const PAGE: &str = r##"<!doctype html>
     cell.setAttribute('aria-label', `Row ${1 + Math.floor(i / 9)}, column ${i % 9 + 1}: ${digit === '0' ? 'blank' : label + ' ' + digit}`);
   }
 
-  function clock(side, ms) {
-    $('.clock', side).innerHTML = `${(Math.round(ms * 10) / 10).toFixed(1)}<small> ms</small>`;
+  function roundTrip(ms) {
+    return `${(Math.round(ms * 10) / 10).toFixed(1)} ms`;
+  }
+
+  function clock(side, time) {
+    const i = time.indexOf(' ');
+    const value = i < 0 ? time : time.slice(0, i);
+    const unit = i < 0 ? '' : time.slice(i);
+    const suffix = document.createElement('small');
+    suffix.textContent = unit;
+    $('.clock', side).replaceChildren(value, suffix);
   }
 
   function preview(index) {
     const [name, digits] = PUZZLES[index];
+    const conflicts = clashes(digits);
+    $('#mode-note').textContent = digits === broken
+      ? 'Rejection test: both solvers should reject the two 5s in row 1.' + (mode === 'bug' ? ' Choose Hard to test boxes.' : '')
+      : modes[mode][1];
     headline.textContent = `${name} · ${digits.replaceAll('0', '').length} clues`;
     for (const [engine, side] of Object.entries(sides)) {
       [...$('.grid', side).children].forEach((cell, i) => {
-        drawCell(cell, i, digits[i], '');
+        drawCell(cell, i, digits[i], conflicts.has(i) ? 'clash' : '');
       });
-      clock(side, 0);
+      if (mode === 'bench') $('.clock', side).textContent = '—';
+      else clock(side, roundTrip(0));
       $('.place', side).className = 'place';
       $('.place', side).textContent = '';
       $('.verdict', side).className = 'verdict';
@@ -203,7 +220,6 @@ pub const PAGE: &str = r##"<!doctype html>
     $('#checks').style.display = mode === 'bug' ? '' : 'none';
     $('#rust-check').checked = mode !== 'bug';
     $('#rattle-check').checked = true;
-    $('#mode-note').textContent = modes[mode][1];
     go.textContent = `Start ${modes[mode][0].toLowerCase()}`;
     preview(mode === 'marathon' ? 0 : select.value);
   }
@@ -213,14 +229,15 @@ pub const PAGE: &str = r##"<!doctype html>
   }
 
   // Check both answers independently before awarding a place. Never rank a bad or missing grid.
-  function clashes(grid, puzzle) {
+  function clashes(grid, puzzle, ignoreBoxes = false) {
     const bad = new Set();
     for (let i = 0; i < 81; i++) {
-      if (grid[i] === '0' || (puzzle[i] !== '0' && puzzle[i] !== grid[i])) bad.add(i);
+      if (!puzzle && grid[i] === '0') continue; // Blanks are allowed only in the clue preview.
+      if (grid[i] === '0' || (puzzle && puzzle[i] !== '0' && puzzle[i] !== grid[i])) bad.add(i);
       for (let j = 0; j < i; j++) {
         if (grid[i] !== grid[j]) continue;
         if (Math.floor(i / 9) === Math.floor(j / 9) || i % 9 === j % 9 ||
-            (Math.floor(i / 27) === Math.floor(j / 27) && Math.floor(i % 9 / 3) === Math.floor(j % 9 / 3))) {
+            (!ignoreBoxes && Math.floor(i / 27) === Math.floor(j / 27) && Math.floor(i % 9 / 3) === Math.floor(j % 9 / 3))) {
           bad.add(i); bad.add(j);
         }
       }
@@ -236,8 +253,10 @@ pub const PAGE: &str = r##"<!doctype html>
     const side = sides[engine];
     let elapsed;
     function tick() {
-      clock(side, elapsed ?? performance.now() - start);
-      if (elapsed === undefined) requestAnimationFrame(tick);
+      if (elapsed !== undefined) return;
+      const elapsedText = roundTrip(performance.now() - start);
+      clock(side, mode === 'bench' ? `${elapsedText} batch` : elapsedText);
+      requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
     try {
@@ -257,7 +276,7 @@ pub const PAGE: &str = r##"<!doctype html>
     try { answer = JSON.parse(body); } catch { answer = null; }
     if (answer?.engine !== engine || answer.n !== n || answer.checked !== check ||
         !Number.isSafeInteger(answer.micros) || answer.micros < 0 ||
-        !(answer.status === 'none' || (answer.status === 'solved' && typeof answer.grid === 'string' && /^[0-9]{81}$/.test(answer.grid)))) {
+        !((answer.status === 'none' && answer.grid === undefined) || (answer.status === 'solved' && typeof answer.grid === 'string' && /^[0-9]{81}$/.test(answer.grid)))) {
       return { engine, status: 'error', ms };
     }
     return { ...answer, ms };
@@ -265,29 +284,40 @@ pub const PAGE: &str = r##"<!doctype html>
 
   function serverTime(answer) {
     const average = answer.micros / answer.n;
-    return average < 1 ? '<1' : average.toFixed(answer.n === 1 ? 0 : 1);
+    return `${average < 1 ? '<1' : average.toFixed(answer.n === 1 ? 0 : 1)} µs/attempt`;
+  }
+
+  function primaryTime(answer) {
+    return mode === 'bench' ? serverTime(answer) : roundTrip(answer.ms);
   }
 
   function display(answer, digits) {
     const side = sides[answer.engine];
     const verdict = $('.verdict', side);
-    clock(side, answer.ms);
     if (answer.status === 'error') {
+      $('.clock', side).textContent = '—';
       verdict.textContent = hosted ? 'Server busy · try again shortly' : `Check server on port ${ports[answer.engine]}`;
       verdict.className = 'verdict bad';
       $('.stats', side).textContent = 'No usable response';
       return;
     }
-    $('.stats', side).textContent = `Server: ${serverTime(answer)} µs per attempt · Checker ${answer.checked ? 'on' : 'off'}`;
+    clock(side, primaryTime(answer));
+    const server = `Server: ${serverTime(answer)}`;
+    const trip = `Round trip: ${roundTrip(answer.ms)}`;
+    const timings = mode === 'bench' ? [server, trip] : [trip, server];
+    $('.stats', side).textContent = `${timings.join(' · ')} · Checker ${answer.checked ? 'on' : 'off'}`;
     if (answer.status === 'none') {
-      verdict.textContent = answer.checked ? 'Refused · no checked solution returned' : 'No solution found';
+      verdict.textContent = digits === broken ? 'Passed · duplicate 5s rejected' : 'No grid returned';
       return;
     }
     const bad = clashes(answer.grid, digits);
     [...$('.grid', side).children].forEach((cell, i) => {
       drawCell(cell, i, answer.grid[i], bad.has(i) ? 'clash' : digits[i] === '0' ? 'filled' : '');
     });
-    if (bad.size) {
+    if (bad.size && mode === 'bug' && !answer.checked && !clashes(answer.grid, digits, true).size) {
+      answer.status = 'box';
+      verdict.textContent = `${bad.size} cells with box conflicts`;
+    } else if (bad.size) {
       answer.status = 'wrong';
       verdict.textContent = `Wrong · ${bad.size} conflicting cells`;
       verdict.className = 'verdict bad';
@@ -296,12 +326,20 @@ pub const PAGE: &str = r##"<!doctype html>
     }
   }
 
-  function compare(rust, rattle) {
+  function compare(digits, rust, rattle) {
     const results = [rust, rattle];
     if (results.some(r => r.status === 'error')) return 'Server error · no winner';
     if (results.some(r => r.status === 'wrong')) return 'Invalid answer · no winner';
+    if (digits === broken && results.every(r => r.status === 'none')) return 'Passed · both rejected the duplicate 5s';
+    if (mode === 'bug') {
+      if (results.every(r => r.checked && r.status === 'none')) return 'Both checkers on · no grids returned';
+      if (results.every(r => r.status === 'box')) return 'Bug found · both grids break the box rule';
+      if (results.some(r => r.status === 'box') && results.some(r => r.checked && r.status === 'none')) {
+        return 'Bug found · the unchecked grid breaks the box rule';
+      }
+      return results.every(r => r.status === 'solved') ? 'Both grids are valid' : 'Unexpected Bug hunt result';
+    }
     if (results.some(r => r.status === 'none')) return 'No valid pair · no winner';
-    if (mode === 'bug') return 'Both grids are valid';
     if (mode === 'bench' && serverTime(rust) === serverTime(rattle)) return 'Tie at displayed precision';
     const score = r => mode === 'bench' ? r.micros : Math.round(r.ms * 10);
     const delta = score(rust) - score(rattle);
@@ -314,7 +352,9 @@ pub const PAGE: &str = r##"<!doctype html>
 
   async function lap(index, n) {
     const [name, digits] = PUZZLES[index];
-    for (const side of Object.values(sides)) $('.verdict', side).textContent = 'Solving…';
+    for (const side of Object.values(sides)) {
+      $('.verdict', side).textContent = mode === 'bench' ? `Running ${n}× batch…` : 'Solving…';
+    }
     // Dispatch both requests in the same turn, before awaiting either response.
     const order = rustFirst ? ['rust', 'rattle'] : ['rattle', 'rust'];
     rustFirst = !rustFirst;
@@ -323,11 +363,15 @@ pub const PAGE: &str = r##"<!doctype html>
     if (order[0] === 'rattle') replies.reverse();
     const results = replies.map(reply => decode(reply, n));
     for (const answer of results) display(answer, digits);
-    const result = compare(...results);
+    const result = compare(digits, ...results);
     headline.textContent = result;
     const row = document.createElement('tr');
-    const times = results.map(r => r.status !== 'solved' ? r.status : mode === 'bench'
-      ? `${serverTime(r)} µs/solve` : `${(Math.round(r.ms * 10) / 10).toFixed(1)} ms`);
+    const times = results.map(r => {
+      if (r.status === 'error') return 'Server error';
+      if (r.status === 'wrong') return 'Invalid grid';
+      const note = r.status === 'box' ? '\nBox conflicts' : r.status === 'none' && digits !== broken ? '\nNo grid' : '';
+      return primaryTime(r) + note;
+    });
     for (const text of [modes[mode][0], name, n, ...times, result]) {
       const td = document.createElement('td'); td.textContent = text; row.appendChild(td);
     }
@@ -358,12 +402,12 @@ pub const PAGE: &str = r##"<!doctype html>
       for (let i = 0; i < PUZZLES.length; i++) {
         if (i) { await wait(650); preview(i); }
         const pair = await lap(i, n);
-        const broken = i === PUZZLES.length - 1;
-        if (!broken && pair.every(a => a.status === 'solved')) solved++;
-        else if (broken && pair.every(a => a.status === 'none')) refused++;
+        const rejectionTest = PUZZLES[i][1] === broken;
+        if (!rejectionTest && pair.every(a => a.status === 'solved')) solved++;
+        else if (rejectionTest && pair.every(a => a.status === 'none')) refused++;
         else { headline.textContent = `Marathon stopped on ${PUZZLES[i][0]}: ${headline.textContent}`; return; }
       }
-      headline.textContent = `Marathon: ${solved} solved, ${refused} refused by both`;
+      headline.textContent = `Marathon passed · ${solved} solved, ${refused} correctly rejected by both`;
     } finally {
       countdown.style.display = 'none';
       controls.forEach(control => control.disabled = false);
