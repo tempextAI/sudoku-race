@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21
+
+- Add matched **C++23** (`solvers/cpp/`) and **Go** (`solvers/go/`) Sudoku solvers implementing the same 27-bitmask MRV search, final `is_solution` checker, and Bug hunt toggle as Rust and Rattle.
+- Update `README.md` and `DEPENDENCIES.md` for the live 4-engine benchmark on <https://sudoku.tempext.ai/>, including native `x86_64` container footprint, `Hard 250×` timings, Daily UTC scorecard and Daily Puzzle, Sakana AI Sudoku-Bench citation (`arXiv:2505.16135`), and `#![dialect(Rust)]` scope notes.
+
 ## 2026-12-20
 
 - Add live elapsed batch timer in Benchmark mode while keeping final display and history aligned on server average (`µs/attempt`).

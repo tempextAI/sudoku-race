@@ -1,19 +1,34 @@
-# Rust vs Rattle: Same Algorithm. Same Puzzle. Two Compilers.
+# Sudoku race: Rattle, Rust, C++23 & Go
 
-Race two independently compiled Sudoku solvers. Compare the executable source, inspect each timing boundary and try a deliberate search bug. Rattle checks a proof at build time: **every grid its checked solver returns preserves the clues and satisfies every row, column and box**.
+Same deterministic backtracking algorithm. Same puzzle. Four native `x86_64-linux` compilers running side by side on the same air-gapped container CPU. Rattle also checks a machine-verified AnTT proof at build time: **every grid its checked solver returns preserves the clues and satisfies every row, column, and 3×3 box**.
 
-[Live demo](https://sudoku.tempext.ai/) · [Compare the code](rattle/examples/sudoku/README.md#compare-the-code) · [Read the specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [See the measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
+[Live demo (`sudoku.tempext.ai`)](https://sudoku.tempext.ai/) · [Compare Rust & Rattle code](rattle/examples/sudoku/README.md#compare-the-code) · [C++23 source](solvers/cpp/) · [Go source](solvers/go/) · [AnTT specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [Measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
 
-![Rust and Rattle start with the same Sudoku clues.](rattle/examples/sudoku/cloudflare/race.png)
+![Matched Sudoku solvers racing side by side.](rattle/examples/sudoku/cloudflare/race.png)
 
-## Try the experiment
+## Live 4-engine footprint & benchmark (`Hard`, 250×)
 
-- **Race:** Compare browser round trips from a common start through receipt of each response body.
-- **Benchmark:** Compare the independent server timers for two concurrent batches. The [serial experiment](rattle/examples/sudoku/MEASUREMENTS.md#method) includes 168 paired batches on an Apple M3 Max using Rosetta for Linux.
-- **Marathon:** Run six solvable puzzles and a contradictory board.
-- **Bug hunt:** On Hard, enable just one final checker. Both searches skip the box rule. Find the two 8s in the first box, reverse the switches and run it again.
+All four engines run identical logic (27 `u16` occupancy bitmasks, row-order MRV scan, identical loop order, and an explicit final `is_solution` checker) as standalone static `x86_64-linux` binaries inside the same `FROM scratch` Cloudflare Container (`enableInternet: false`):
 
-Both implementations use 27 occupancy masks and the same search order. The [source comparison](rattle/examples/sudoku/tools/parity.test.mjs) checks five file pairs. An [independent validator](rattle/examples/sudoku/tools/reference.mjs) checks completed grids. The [architecture guide](ARCHITECTURE.md) shows how the clocks and checker fit together.
+| Engine | Compiler / target | Solver SLOC | Proof SLOC | Static ELF | Live `VmRSS` (native `x86_64`) | `Hard` 250× (`µs/attempt`) | Compile-time guarantee |
+|---|---|---|---|---|---|---|---|
+| **Rattle** | AnTT + Rattle (`x86_64-linux`) | 170 | 56 | 278 KiB | 492 KiB | 968.0 µs | Memory safety + proved valid grid for every `Some(grid)` |
+| **Rust** | `rustc` nightly musl (`x86-64-v3`, `-O3`) | 153 | 0 | 632 KiB | 552 KiB | 1,044.7 µs | Memory safety; runtime final check only |
+| **C++23** | `g++ -std=c++23 -O3 -march=x86-64-v3 -flto -static` | 131 | 0 | 262 KiB | 328 KiB | 1,198.4 µs | Manual safety; runtime final check only |
+| **Go** | `go1.27` (`CGO_ENABLED=0 GOAMD64=v3`) | 124 | 0 | 2.10 MiB | 3.02 MiB | 1,249.8 µs | GC memory safety; runtime final check only |
+
+*Slot 5 on the live benchmark is reserved for [Blood](https://github.com/anomalyco/blood) once its compiler ships.*
+
+## Try the live experiment
+
+- **Selectable Left / Right lanes:** Pair any two of Rattle, Rust, C++23, and Go concurrently in **Race** (round trip in `ms`), **Benchmark** (server average in `µs/attempt` across `1 / 10 / 100 / 250` attempts), **Marathon** (six solvable puzzles plus a contradictory rejection test), or **Bug hunt** (both searches intentionally skip the 3×3 box rule so turning a checker off reveals the box conflict).
+- **Daily UTC scorecard & Daily Puzzle:** Every checked, non-bug solve records asynchronously (`0 ms` added to solve time) into a daily UTC low / median (`p50`) / avg / high table and pure-SVG whisker plot that rolls over at `00:00 UTC`. Each day also generates a deterministic, validity-preserving Sudoku group automorphism of Arto Inkala's `Hard` puzzle.
+- **Side-by-side source & AnTT proof viewer:** Inspect the search, checker, and AnTT specification/invariants directly in the browser or compare the paired files in this repository.
+- **Why Sudoku (relation to Sakana AI's Sudoku-Bench):** [Sakana AI's Sudoku-Bench](https://pub.sakana.ai/sudoku-gpt5/) (Seely et al., 2025, `arXiv:2505.16135`) demonstrates that solving Sudoku constraints directly in LLM tokens remains error-prone and expensive. This benchmark demonstrates the complementary engineering approach: specify the puzzle rules once in AnTT and compile a native binary that runs in under a millisecond with a build-time correctness proof.
+
+## Scope & limits of `#![dialect(Rust)]`
+
+Rattle's core solver (`solver/src/lib.rt`, `solver/src/search.rt`) is written in verified `.rt` modules checked against [specs/Lib.antt](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) and [proofs/Invariants.antt](rattle/examples/sudoku/rattle/solver/proofs/Invariants.antt). Its HTTP listener uses `#![dialect(Rust)]` and `#[unconfined]` rather than proving the OS socket layer. Rattle is a research preview (`x86_64-linux` native codegen) rather than a drop-in Cargo/`crates.io` compiler for proc-macro crates. See the [upstream threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
 
 ## Inspect the evidence with Node 22
 
@@ -23,11 +38,11 @@ cd sudoku-race
 node --test rattle/examples/sudoku/tools/{parity,measurements}.test.mjs
 ```
 
-These two tests compare the sources and reconstruct the measurement table from the CSV. They run before either compiler is installed. Use Bash for the commands in this guide.
+These tests compare the five paired Rust and Rattle source files and reconstruct the measurement table from `samples.csv` before any compiler is installed. The [architecture guide](ARCHITECTURE.md) shows how the clocks, checker, and bug-hunt path fit together.
 
-## Prepare the workspace
+## Prepare the local workspace
 
-Use native x86-64-v3 Linux with 32 GiB of memory for bootstrap, Git, GCC, rustup, Bazelisk as `bazel`, curl, systemd user services and the [upstream prerequisites](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source). The first compiler bootstrap can take several hours. `prepare.sh` fetches the [pinned revision](RATTLE_REVISION), checks its identity and copies the Git index version of the example into a new workspace. It preserves both page symlinks.
+Use native `x86-64-v3` Linux with 32 GiB of memory for bootstrap, Git, GCC, rustup, Bazelisk as `bazel`, curl, systemd user services, and the [upstream prerequisites](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source). The first Rattle compiler bootstrap takes several hours. `prepare.sh` fetches the [pinned revision](RATTLE_REVISION), verifies its identity, and copies the Git index version of the example into a new workspace while preserving both page symlinks.
 
 ```sh
 ./tools/prepare.sh
@@ -36,10 +51,15 @@ cd .build/upstream/rattle
 ./bootstrap.sh
 ```
 
-From that directory, follow [build, test and run](rattle/examples/sudoku/README.md#run-locally). Open <http://localhost:8080> and press **Start race**. Keep both native listeners on loopback. The [Worker guide](rattle/examples/sudoku/cloudflare/README.md) describes the separate hosted path.
+From that directory, follow [build, test and run](rattle/examples/sudoku/README.md#run-locally). Open <http://localhost:8080> and press **Start race**. To build the matched C++23 (`solvers/cpp/`) and Go (`solvers/go/`) listeners on Linux:
+
+```sh
+g++ -std=c++23 -O3 -march=x86-64-v3 -flto -static -s -Wall -Wextra -Werror solvers/cpp/server.cpp -o cpp-server
+(cd solvers/go && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v3 go build -trimpath -ldflags='-s -w' -o ../../go-server .)
+```
 
 ## Project information
 
-Published by Tempext Corporation (dba Tempext AI) on [tempext.ai](https://tempext.ai/) and built on [Anthropic’s Rattle](https://github.com/anthropics/rattle). The [dependencies and rights record](DEPENDENCIES.md) identifies the pinned upstream terms and workspace license metadata. Run `./tools/check-upstream.sh` from the project root to compare the pin with upstream `main`.
+Published by Tempext Corporation (dba Tempext AI) on [tempext.ai](https://tempext.ai/) and built on [Anthropic's Rattle](https://github.com/anthropics/rattle). The [dependencies and rights record](DEPENDENCIES.md) identifies the pinned upstream terms and workspace license metadata. Run `./tools/check-upstream.sh` from the project root to compare the pin with upstream `main`.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
