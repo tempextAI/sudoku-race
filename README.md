@@ -1,8 +1,11 @@
 # Sudoku race: Rattle, Rust, C++23 & Go
 
+[![Evidence & Native Builds](https://github.com/tempextAI/sudoku-race/actions/workflows/evidence.yml/badge.svg)](https://github.com/tempextAI/sudoku-race/actions/workflows/evidence.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/tempextAI/sudoku-race)](https://github.com/tempextAI/sudoku-race/releases/latest)
+
 Same deterministic backtracking algorithm. Same puzzle. Four native `x86_64-linux` compilers running side by side on the same air-gapped container CPU. Rattle also checks a machine-verified AnTT proof at build time: **every grid its checked solver returns preserves the clues and satisfies every row, column, and 3×3 box**.
 
-[Live demo (`sudoku.tempext.ai`)](https://sudoku.tempext.ai/) · [Compare Rust & Rattle code](rattle/examples/sudoku/README.md#compare-the-code) · [C++23 source](solvers/cpp/) · [Go source](solvers/go/) · [AnTT specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [Measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
+[Live demo (`sudoku.tempext.ai`)](https://sudoku.tempext.ai/) · [Download `v1.0.0` binaries](https://github.com/tempextAI/sudoku-race/releases/latest) · [Compare Rust & Rattle code](rattle/examples/sudoku/README.md#compare-the-code) · [C++23 source](solvers/cpp/) · [Go source](solvers/go/) · [AnTT specification](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) · [Measurements](rattle/examples/sudoku/MEASUREMENTS.md) · [Raw CSV](rattle/examples/sudoku/samples.csv)
 
 ![Matched Sudoku solvers racing side by side.](rattle/examples/sudoku/cloudflare/race.png)
 
@@ -29,6 +32,20 @@ All four engines run identical logic (27 `u16` occupancy bitmasks, row-order MRV
 ## Scope & limits of `#![dialect(Rust)]`
 
 Rattle's core solver (`solver/src/lib.rt`, `solver/src/search.rt`) is written in verified `.rt` modules checked against [specs/Lib.antt](rattle/examples/sudoku/rattle/solver/specs/Lib.antt) and [proofs/Invariants.antt](rattle/examples/sudoku/rattle/solver/proofs/Invariants.antt). Its HTTP listener uses `#![dialect(Rust)]` and `#[unconfined]` rather than proving the OS socket layer. Rattle is a research preview (`x86_64-linux` native codegen) rather than a drop-in Cargo/`crates.io` compiler for proc-macro crates. See the [upstream threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
+
+## Download pre-built `x86_64-linux` binaries
+
+Pre-compiled static `x86_64-linux` binaries for all four matched servers (`rattle-server`, `rust-server`, `cpp-server`, `go-server`) are published in [GitHub Releases](https://github.com/tempextAI/sudoku-race/releases/latest) with a unified `SHA256SUMS.txt` manifest so you can benchmark locally without running the multi-hour Rattle compiler bootstrap. Rattle currently targets `x86_64-linux` only (on Apple Silicon Macs, run inside Lima or Docker Linux).
+
+```sh
+curl -fsSLO https://github.com/tempextAI/sudoku-race/releases/download/v1.0.0/sudoku-race-v1.0.0-x86_64-unknown-linux-musl.tar.gz
+curl -fsSLO https://github.com/tempextAI/sudoku-race/releases/download/v1.0.0/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
+tar -xzf sudoku-race-v1.0.0-x86_64-unknown-linux-musl.tar.gz
+cd sudoku-race-v1.0.0-x86_64-unknown-linux-musl
+./rattle-server & ./rust-server & ./cpp-server & ./go-server &
+# Open http://127.0.0.1:8080 (Rattle :8080, Rust :8081, C++23 :8082, Go :8083)
+```
 
 ## Inspect the evidence with Node 22
 
