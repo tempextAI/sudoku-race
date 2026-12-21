@@ -1,5 +1,7 @@
 name: Evidence
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -24,3 +26,56 @@ jobs:
           test -L rattle/server/src/page.rt
           node --test tools/parity.test.mjs tools/measurements.test.mjs
           node cloudflare/build.mjs --preview
+
+  native-builds:
+    name: Build and parity-check native solvers (Rust, C++23, Go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and test Rust solver
+        working-directory: rattle/examples/sudoku/rust
+        run: |
+          rustc --version
+          cargo test --locked
+          cargo build --release --locked
+      - name: Build C++23 and Go solvers
+        run: |
+          g++ --version | head -n 1
+          go version
+          g++ -std=c++23 -O3 -Wall -Wextra -Werror solvers/cpp/server.cpp -o /tmp/cpp-server
+          (cd solvers/go && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /tmp/go-server .)
+      - name: Smoke-test live HTTP solve parity across Rust, C++23, and Go
+        run: |
+          set -euo pipefail
+          ./rattle/examples/sudoku/rust/target/release/server &
+          PID_RS=$!
+          /tmp/cpp-server &
+          PID_CPP=$!
+          /tmp/go-server &
+          PID_GO=$!
+          trap 'kill $PID_RS $PID_CPP $PID_GO 2>/dev/null || true' EXIT
+          sleep 1
+
+          HARD="800000000003600000070090200050007000000045700000100030001000068008500010090000400"
+          BROKEN="550070000600195000098000060800060003400803001700020006060000280000419005000080079"
+          EXPECTED="812753649943682175675491283154237896369845721287169534521974368438526917796318452"
+
+          for pair in "8081:rust" "8082:cpp" "8083:go"; do
+            port="${pair%%:*}"
+            eng="${pair##*:}"
+            info=$(curl -fsS "http://127.0.0.1:${port}/info")
+            echo "${eng} /info: ${info}"
+            grep -q "\"engine\":\"${eng}\"" <<< "${info}"
+
+            solved=$(curl -fsS "http://127.0.0.1:${port}/solve?p=${HARD}&n=10&b=0&c=1")
+            echo "${eng} Hard: ${solved}"
+            grep -q "\"status\":\"solved\"" <<< "${solved}"
+            grep -q "\"grid\":\"${EXPECTED}\"" <<< "${solved}"
+
+            rej=$(curl -fsS "http://127.0.0.1:${port}/solve?p=${BROKEN}&n=1&b=0&c=1")
+            echo "${eng} Broken: ${rej}"
+            grep -q "\"status\":\"none\"" <<< "${rej}"
+          done
