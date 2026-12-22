@@ -15,10 +15,13 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-tags: true
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Check changelog structure and tagged releases
+        run: ./tools/check-changelog.sh
       - name: Compare the sources and reconstruct the table
         working-directory: rattle/examples/sudoku
         run: |
@@ -35,6 +38,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-tags: true
       - name: Build and test Rust solver
         working-directory: rattle/examples/sudoku/rust
         run: |
