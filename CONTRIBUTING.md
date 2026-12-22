@@ -9,3 +9,7 @@ Open a project issue for a reproducible discrepancy or proposal. Include the rev
 5. Open a pull request. Identify any changes to assumptions, source parity, proof scope, measured work or redistribution rights. Credit each new source and include its terms.
 
 Keep discussion focused on reproducible technical claims. Reviewers should be able to repeat every reported result from the submitted materials.
+
+## Releases
+
+Every release requires a dated `## [vX.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md`. Verify it with `./tools/check-changelog.sh vX.Y.Z` before tagging. Include that changelog section in the GitHub Release notes and bundle `CHANGELOG.md` inside every release archive.
