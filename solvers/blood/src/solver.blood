@@ -1,0 +1,63 @@
+// Checked Sudoku API. The checker does not depend on the search masks.
+namespace sudoku_blood
+
+// Record one (unit, digit) pair. The 10 slots per unit leave digit zero unused.
+@inline
+priv fn mark(mut seen: [u8; 90], slot: u64) -> bool {
+    if seen[slot] != 0u8 {
+        return false
+    }
+    seen[slot] = 1u8
+    true
+}
+
+// Check range, clues and uniqueness in one pass over the grid.
+pub fn is_solution(puzzle: Grid, grid: Grid) -> bool {
+    let rows: [u8; 90] = [0u8; 90]
+    let columns: [u8; 90] = [0u8; 90]
+    let boxes: [u8; 90] = [0u8; 90]
+    for i in 0u64..81u64 {
+        let value: u8 = grid.cells[i]
+        if value == 0u8 || value > 9u8 {
+            return false
+        }
+        let given: u8 = puzzle.cells[i]
+        if given != 0u8 && given != value {
+            return false
+        }
+        let digit: u64 = value.to_u64()
+        if !mark(mut rows, (i / 9u64) * 10u64 + digit) {
+            return false
+        }
+        if !mark(mut columns, (i % 9u64) * 10u64 + digit) {
+            return false
+        }
+        let b: u64 = (i / 27u64) * 3u64 + ((i % 9u64) / 3u64)
+        if !mark(mut boxes, b * 10u64 + digit) {
+            return false
+        }
+    }
+    true
+}
+
+// Only a returned grid carries a guarantee. A missing answer does not prove impossibility.
+@inline(never)
+pub fn solve(puzzle: Grid, ignore_boxes: bool) -> Option<Grid> {
+    let grid: Grid = puzzle.clone()
+    if fill(mut grid, ignore_boxes) && is_solution(puzzle, grid) {
+        .Some(move grid)
+    } else {
+        .None
+    }
+}
+
+// No final checker. Used only for Bug hunt and isolated search measurements.
+@inline(never)
+pub fn search_only(puzzle: Grid, ignore_boxes: bool) -> Option<Grid> {
+    let grid: Grid = puzzle.clone()
+    if fill(mut grid, ignore_boxes) {
+        .Some(move grid)
+    } else {
+        .None
+    }
+}

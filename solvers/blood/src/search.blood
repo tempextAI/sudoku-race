@@ -1,0 +1,95 @@
+// Backtracking with one occupancy mask per row, column and box, in that order.
+// Bits 1 through 9 represent digits. The HTTP demo can deliberately ignore boxes.
+namespace sudoku_blood
+
+pub struct Grid {
+    pub cells: [u8; 81],
+}
+
+@derive(Copy)
+pub struct Used {
+    pub masks: [u16; 27],
+}
+
+@inline
+priv fn available(used: Used, cell: u64, ignore_boxes: bool) -> u16 {
+    let row: u16 = used.masks[cell / 9u64]
+    let column: u16 = used.masks[9u64 + (cell % 9u64)]
+    let r: u16 = if ignore_boxes {
+        0u16
+    } else {
+        used.masks[18u64 + (cell / 27u64) * 3u64 + ((cell % 9u64) / 3u64)]
+    }
+    0x3feu16 & ((row | column | r) ^ 0xffffu16)
+}
+
+// Set an available digit or undo that same move. Never toggle an occupied clue.
+@inline
+priv fn toggle(mut used: Used, cell: u64, bit: u16, ignore_boxes: bool) {
+    let r_idx: u64 = cell / 9u64
+    let c_idx: u64 = 9u64 + (cell % 9u64)
+    used.masks[r_idx] = used.masks[r_idx] ^ bit
+    used.masks[c_idx] = used.masks[c_idx] ^ bit
+    if !ignore_boxes {
+        let b_idx: u64 = 18u64 + (cell / 27u64) * 3u64 + ((cell % 9u64) / 3u64)
+        used.masks[b_idx] = used.masks[b_idx] ^ bit
+    }
+}
+
+// Pick a cell with few choices. A forced move needs no further comparison.
+priv fn search(mut grid: Grid, mut used: Used, ignore_boxes: bool) -> bool {
+    let best: u64 = 81u64
+    let choices: u16 = 0u16
+    let fewest: u16 = 10u16
+    for i in 0u64..81u64 {
+        if grid.cells[i] == 0u8 {
+            let mask: u16 = available(used, i, ignore_boxes)
+            if mask == 0u16 {
+                return false
+            }
+            let count: u16 = mask.popcount()
+            if count < fewest {
+                best = i
+                choices = mask
+                fewest = count
+                if count == 1u16 {
+                    break
+                }
+            }
+        }
+    }
+    if best >= 81u64 {
+        return true
+    }
+    while choices > 0u16 {
+        let value: u16 = choices.trailing_zeros()
+        let bit: u16 = 1u16 << value
+        choices = choices & (choices - 1u16)
+        grid.cells[best] = value.to_u8()
+        toggle(mut used, best, bit, ignore_boxes)
+        if search(mut grid, mut used, ignore_boxes) {
+            return true
+        }
+        toggle(mut used, best, bit, ignore_boxes)
+    }
+    grid.cells[best] = 0u8
+    false
+}
+
+pub fn fill(mut grid: Grid, ignore_boxes: bool) -> bool {
+    let used = Used { masks: [0u16; 27] }
+    for i in 0u64..81u64 {
+        let value: u8 = grid.cells[i]
+        if value > 9u8 {
+            return false
+        }
+        if value != 0u8 {
+            let bit: u16 = 1u16 << value.to_u16()
+            if (available(used, i, ignore_boxes) & bit) == 0u16 {
+                return false
+            }
+            toggle(mut used, i, bit, ignore_boxes)
+        }
+    }
+    search(mut grid, mut used, ignore_boxes)
+}
