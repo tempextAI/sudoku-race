@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.tlv.crate.given use parse_stream-given
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+abbrev pub parse_stream {𝓁} : parse_stream-given {𝓁, _}
+parse_stream = record {
+  frame = λ now.
+    (now.pos ≤ length now.buf.now)
+    × (now.frames * 4 + now.payload_bytes ≡ now.pos);
+  frame-measure = λ now. length now.buf - now.pos;
+  payload = λ now.
+    (now.j ≤ now.frame_len)
+    × (now.payload_start + now.frame_len ≤ length now.buf.now);
+  payload-measure = λ now. now.frame_len - now.j;
+}

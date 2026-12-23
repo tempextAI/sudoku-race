@@ -1,0 +1,102 @@
+// Zero-copy binary TLV wire frame & checksum parser (matched to Rattle, Rust, C++23, Go).
+namespace tlv_blood
+
+@derive(Copy)
+pub struct ParseSummary {
+    pub ok: bool,
+    pub err_code: u8,
+    pub frames: u64,
+    pub payload_bytes: u64,
+    pub checksum: u32,
+    pub offset: u64,
+}
+
+@inline
+priv fn mix(hash: u32, byte: u8) -> u32 {
+    let x: u64 = (hash ^ byte.to_u32()).to_u64()
+    ((x * 16777619u64) & 0xffff_ffffu64).to_u32()
+}
+
+// Parse a Tempext TLV v1 wire stream with zero heap allocation.
+// Error codes: 0 = ok, 1 = truncated_header, 2 = bad_tag, 3 = frame_too_large, 4 = truncated_payload.
+@inline(never)
+pub fn parse_stream(buf: [u8]) -> ParseSummary {
+    let total: u64 = buf.len()
+    let pos: u64 = 0u64
+    let frames: u64 = 0u64
+    let payload_bytes: u64 = 0u64
+    let hash: u32 = 2166136261u32
+
+    while pos < total {
+        let rem: u64 = total - pos
+        if rem < 4u64 {
+            return ParseSummary {
+                ok: false,
+                err_code: 1u8,
+                frames,
+                payload_bytes,
+                checksum: hash,
+                offset: pos,
+            }
+        }
+        let tag: u8 = buf[pos]
+        let flags: u8 = buf[pos + 1u64]
+        let len_hi: u64 = buf[pos + 2u64].to_u64()
+        let len_lo: u64 = buf[pos + 3u64].to_u64()
+        let frame_len: u64 = len_hi * 256u64 + len_lo
+
+        if tag == 0u8 || tag > 3u8 {
+            return ParseSummary {
+                ok: false,
+                err_code: 2u8,
+                frames,
+                payload_bytes,
+                checksum: hash,
+                offset: pos,
+            }
+        }
+        if frame_len > 1024u64 {
+            return ParseSummary {
+                ok: false,
+                err_code: 3u8,
+                frames,
+                payload_bytes,
+                checksum: hash,
+                offset: pos,
+            }
+        }
+        if frame_len > rem - 4u64 {
+            return ParseSummary {
+                ok: false,
+                err_code: 4u8,
+                frames,
+                payload_bytes,
+                checksum: hash,
+                offset: pos,
+            }
+        }
+
+        hash = mix(hash, tag)
+        hash = mix(hash, flags)
+        hash = mix(hash, buf[pos + 2u64])
+        hash = mix(hash, buf[pos + 3u64])
+
+        let payload_start: u64 = pos + 4u64
+        for j in 0u64..frame_len {
+            hash = mix(hash, buf[payload_start + j])
+        }
+
+        frames += 1u64
+        payload_bytes += frame_len
+        pos = payload_start + frame_len
+    }
+
+    ParseSummary {
+        ok: true,
+        err_code: 0u8,
+        frames,
+        payload_bytes,
+        checksum: hash,
+        offset: pos,
+    }
+}

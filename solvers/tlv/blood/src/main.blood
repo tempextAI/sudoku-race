@@ -1,0 +1,329 @@
+// Loopback HTTP server for the matched Blood TLV parser (127.0.0.1:8094).
+namespace tlv_blood
+
+priv const PORT: u16 = 8094u16
+
+priv fn build_preset(name: [u8]) -> Option<std.bytes.Bytes> {
+    if name.eq(b"clean") {
+        let out = std.bytes.Bytes.with_capacity(1024u64)
+        for i in 0u64..32u64 {
+            out.push_byte(((i % 3u64) + 1u64).to_u8())
+            out.push_byte(((i % 2u64) + 1u64).to_u8())
+            out.push_byte(0u8)
+            out.push_byte(28u8)
+            for j in 0u64..28u64 {
+                out.push_byte(((i * 31u64 + j * 17u64 + 7u64) & 0xffu64).to_u8())
+            }
+        }
+        return .Some(out)
+    }
+    if name.eq(b"dense") {
+        let out = std.bytes.Bytes.with_capacity(2048u64)
+        for i in 0u64..256u64 {
+            out.push_byte(((i % 3u64) + 1u64).to_u8())
+            out.push_byte(1u8)
+            out.push_byte(0u8)
+            out.push_byte(4u8)
+            for j in 0u64..4u64 {
+                out.push_byte(((i * 13u64 + j * 29u64 + 3u64) & 0xffu64).to_u8())
+            }
+        }
+        return .Some(out)
+    }
+    if name.eq(b"fuzz_trunc") {
+        let out = std.bytes.Bytes.with_capacity(160u64)
+        for i in 0u64..4u64 {
+            out.push_byte(((i % 3u64) + 1u64).to_u8())
+            out.push_byte(1u8)
+            out.push_byte(0u8)
+            out.push_byte(28u8)
+            for j in 0u64..28u64 {
+                out.push_byte(((i * 31u64 + j * 17u64 + 7u64) & 0xffu64).to_u8())
+            }
+        }
+        out.push_byte(1u8)
+        out.push_byte(1u8)
+        out.push_byte(2u8)
+        out.push_byte(0u8)
+        for j in 0u64..28u64 {
+            out.push_byte((j & 0xffu64).to_u8())
+        }
+        return .Some(out)
+    }
+    if name.eq(b"fuzz_wrap") {
+        let out = std.bytes.Bytes.with_capacity(96u64)
+        for i in 0u64..2u64 {
+            out.push_byte(((i % 3u64) + 1u64).to_u8())
+            out.push_byte(1u8)
+            out.push_byte(0u8)
+            out.push_byte(28u8)
+            for j in 0u64..28u64 {
+                out.push_byte(((i * 31u64 + j * 17u64 + 7u64) & 0xffu64).to_u8())
+            }
+        }
+        out.push_byte(2u8)
+        out.push_byte(1u8)
+        out.push_byte(0xffu8)
+        out.push_byte(0xffu8)
+        for j in 0u64..28u64 {
+            out.push_byte((j & 0xffu64).to_u8())
+        }
+        return .Some(out)
+    }
+    if name.eq(b"fuzz_tag") {
+        let out = std.bytes.Bytes.with_capacity(128u64)
+        for i in 0u64..3u64 {
+            out.push_byte(((i % 3u64) + 1u64).to_u8())
+            out.push_byte(1u8)
+            out.push_byte(0u8)
+            out.push_byte(28u8)
+            for j in 0u64..28u64 {
+                out.push_byte(((i * 31u64 + j * 17u64 + 7u64) & 0xffu64).to_u8())
+            }
+        }
+        out.push_byte(4u8)
+        out.push_byte(0u8)
+        out.push_byte(0u8)
+        out.push_byte(16u8)
+        for j in 0u64..28u64 {
+            out.push_byte((j & 0xffu64).to_u8())
+        }
+        return .Some(out)
+    }
+    .None
+}
+
+priv fn err_name(code: u8) -> str {
+    match code {
+        0u8 => "ok",
+        1u8 => "truncated_header",
+        2u8 => "bad_tag",
+        3u8 => "frame_too_large",
+        4u8 => "truncated_payload",
+        _ => "unknown",
+    }
+}
+
+priv fn query_field(query: [u8], key: [u8]) -> Option<[u8]> from { query } {
+    let n: u64 = query.len()
+    let klen: u64 = key.len()
+    let pos: u64 = 0u64
+    while pos <= n {
+        let end: u64 = pos
+        while end < n && query[end] != '&' {
+            end += 1u64
+        }
+        if end >= pos + klen + 1u64 && query[pos + klen] == '=' {
+            let matched: bool = for j in 0u64..klen {
+                if query[pos + j] != key[j] {
+                    break false
+                }
+            } else {
+                true
+            }
+            if matched {
+                return .Some(query[pos + klen + 1u64..end])
+            }
+        }
+        if end >= n {
+            break
+        }
+        pos = end + 1u64
+    }
+    .None
+}
+
+priv fn parse_reps(query: [u8]) -> Option<u64> {
+    let .Some(val) = query_field(query, b"n") else {
+        return .Some(1u64)
+    }
+    if val.len() == 0u64 {
+        return .None
+    }
+    let n: u64 = 0u64
+    for i in 0u64..val.len() {
+        let ch: u8 = val[i]
+        if ch < '0' || ch > '9' {
+            return .None
+        }
+        n = n * 10u64 + (ch - '0').to_u64()
+        if n > 10000u64 {
+            return .None
+        }
+    }
+    if n == 0u64 { .None } else { .Some(n) }
+}
+
+priv fn handle_parse(query: [u8]) -> Option<std.bytes.Bytes> {
+    let .Some(preset) = query_field(query, b"p") else { return .None }
+    let .Some(buf) = build_preset(preset) else { return .None }
+    let .Some(n) = parse_reps(query) else { return .None }
+    let slice: [u8] = buf.view_of()
+
+    let start_ns: u64 = std.perf.now_ns()
+    let last = ParseSummary {
+        ok: false,
+        err_code: 0u8,
+        frames: 0u64,
+        payload_bytes: 0u64,
+        checksum: 0u32,
+        offset: 0u64,
+    }
+    let sink: u64 = 0u64
+    for _ in 0u64..n {
+        let len_hint: u64 = slice.len().black_box()
+        last = parse_stream(slice[0u64..len_hint])
+        sink = (sink + last.checksum.to_u64()).black_box()
+    }
+    let micros: u64 = (std.perf.now_ns() - start_ns) / 1000u64
+    let _ = sink.black_box()
+
+    let out = std.bytes.Bytes.with_capacity(220u64)
+    out.push_str("{\"engine\":\"blood\",\"preset\":\"")
+    out.push_bytes(preset)
+    out.push_str("\",\"status\":\"")
+    out.push_str(if last.ok { "ok" } else { "err" })
+    out.push_str("\",\"err_code\":\"")
+    out.push_str(err_name(last.err_code))
+    out.push_str("\",\"bytes\":")
+    out.push_u64(slice.len())
+    out.push_str(",\"frames\":")
+    out.push_u64(last.frames)
+    out.push_str(",\"payload_bytes\":")
+    out.push_u64(last.payload_bytes)
+    out.push_str(",\"checksum\":")
+    out.push_u64(last.checksum.to_u64())
+    out.push_str(",\"offset\":")
+    out.push_u64(last.offset)
+    out.push_str(",\"n\":")
+    out.push_u64(n)
+    out.push_str(",\"micros\":")
+    out.push_u64(micros)
+    out.push_byte('}')
+    .Some(out)
+}
+
+priv fn find_header_end(buf: [u8]) -> Option<u64> {
+    let n: u64 = buf.len()
+    if n < 4u64 {
+        return .None
+    }
+    for i in 0u64..(n - 3u64) {
+        if buf[i] == '\r' && buf[i + 1u64] == '\n' && buf[i + 2u64] == '\r' && buf[i + 3u64] == '\n' {
+            return .Some(i + 4u64)
+        }
+    }
+    .None
+}
+
+priv fn send_json(fd: std.os.Fd, status: str, body: [u8]) needs { std.sys.Net } {
+    let resp = std.bytes.Bytes.with_capacity(160u64 + body.len())
+    resp.push_str("HTTP/1.1 ")
+    resp.push_str(status)
+    resp.push_str("\r\nContent-Type: application/json\r\nContent-Length: ")
+    resp.push_u64(body.len())
+    resp.push_str("\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+    resp.push_bytes(body)
+    std.sys.Net.send(fd, resp.view_of()) catch { std.sys.IoError { .. } => return }
+    std.sys.Net.shutdown_write(fd) catch { std.sys.IoError { .. } => return }
+}
+
+priv fn handle_client(move fd: std.os.Fd) needs { std.sys.Net } {
+    defer std.sys.Net.close_quiet(move fd)
+    let req = std.bytes.Bytes.with_capacity(1024u64)
+    while req.len() < 4096u64 {
+        let got: u64 = std.sys.Net.recv_upto(fd, mut req, 4096u64 - req.len()) catch {
+            std.sys.IoError { .. } => return,
+        }
+        if got == 0u64 {
+            break
+        }
+        if find_header_end(req.view_of()) is .Some(_) {
+            break
+        }
+    }
+    let raw: [u8] = req.view_of()
+    if raw.len() < 5u64 || raw[0] != 'G' || raw[1] != 'E' || raw[2] != 'T' || raw[3] != ' ' {
+        send_json(fd, "405 Method Not Allowed", b"{\"error\":\"get_only\"}")
+        return
+    }
+    let sp: u64 = 4u64
+    while sp < raw.len() && raw[sp] != ' ' && raw[sp] != '\r' && raw[sp] != '\n' {
+        sp += 1u64
+    }
+    let target: [u8] = raw[4u64..sp]
+    let q_idx: u64 = target.len()
+    for i in 0u64..target.len() {
+        if target[i] == '?' {
+            q_idx = i
+            break
+        }
+    }
+    let path: [u8] = target[0u64..q_idx]
+    let query: [u8] = if q_idx < target.len() { target[q_idx + 1u64..target.len()] } else { b"" }
+
+    if path.eq(b"/info") {
+        send_json(fd, "200 OK", b"{\"engine\":\"blood\",\"bench\":\"tlv\"}")
+    } else if path.eq(b"/parse") {
+        if handle_parse(query) is .Some(body) {
+            send_json(fd, "200 OK", body.view_of())
+        } else {
+            send_json(fd, "400 Bad Request", b"{\"error\":\"bad_query\"}")
+        }
+    } else {
+        send_json(fd, "404 Not Found", b"{\"error\":\"not_found\"}")
+    }
+}
+
+priv fn serve_worker() needs { std.sys.Net } {
+    let listener: std.os.Fd = std.sys.Net.listen(
+        std.sys.SocketAddr.localhost(PORT),
+        std.sys.ListenOptions { reuse_addr: true, reuse_port: true, backlog: 128 },
+    ) catch {
+        std.sys.IoError { .. } => return,
+    }
+    defer std.sys.Net.close_quiet(move listener)
+    while true {
+        let client: std.os.Fd = std.sys.Net.accept(listener) catch {
+            std.sys.IoError { .. } => continue,
+        }
+        handle_client(move client)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        scope {
+            let t1 = fork { serve_worker() }
+            let t2 = fork { serve_worker() }
+            let t3 = fork { serve_worker() }
+            serve_worker()
+            std.tasks.Task.join_ok(move t1)
+            std.tasks.Task.join_ok(move t2)
+            std.tasks.Task.join_ok(move t3)
+        }
+    }
+    0u8
+}
+
+test "TLV parity across clean, dense, and fuzz packets" {
+    let .Some(b1) = build_preset(b"clean") else { assert false; return }
+    let r1 = parse_stream(b1.view_of())
+    assert r1.ok && r1.err_code == 0u8 && r1.frames == 32u64 && r1.payload_bytes == 896u64 && r1.offset == 1024u64 && r1.checksum == 958340138u32
+
+    let .Some(b2) = build_preset(b"dense") else { assert false; return }
+    let r2 = parse_stream(b2.view_of())
+    assert r2.ok && r2.frames == 256u64 && r2.payload_bytes == 1024u64 && r2.offset == 2048u64 && r2.checksum == 2976452880u32
+
+    let .Some(b3) = build_preset(b"fuzz_trunc") else { assert false; return }
+    let r3 = parse_stream(b3.view_of())
+    assert !r3.ok && r3.err_code == 4u8 && r3.frames == 4u64 && r3.offset == 128u64
+
+    let .Some(b4) = build_preset(b"fuzz_wrap") else { assert false; return }
+    let r4 = parse_stream(b4.view_of())
+    assert !r4.ok && r4.err_code == 3u8 && r4.frames == 2u64 && r4.offset == 64u64
+
+    let .Some(b5) = build_preset(b"fuzz_tag") else { assert false; return }
+    let r5 = parse_stream(b5.view_of())
+    assert !r5.ok && r5.err_code == 2u8 && r5.frames == 3u64 && r5.offset == 96u64
+}

@@ -1,0 +1,279 @@
+// Loopback HTTP server for the matched Blood Sudoku solver (127.0.0.1:8084).
+namespace sudoku_blood
+
+priv const PORT: u16 = 8084u16
+priv const WORKERS: u64 = 4u64
+
+priv fn parse_grid(raw: [u8]) -> Option<Grid> {
+    if raw.len() != 81u64 {
+        return .None
+    }
+    let grid = Grid { cells: [0u8; 81] }
+    for i in 0u64..81u64 {
+        let ch: u8 = raw[i]
+        if ch == '.' || ch == '0' {
+            grid.cells[i] = 0u8
+        } else if ch >= '1' && ch <= '9' {
+            grid.cells[i] = ch - '0'
+        } else {
+            return .None
+        }
+    }
+    .Some(move grid)
+}
+
+priv fn push_grid(mut out: std.bytes.Bytes, grid: Grid) {
+    for i in 0u64..81u64 {
+        out.push_byte('0' + grid.cells[i])
+    }
+}
+
+priv fn query_field(query: [u8], key: [u8]) -> Option<[u8]> from { query } {
+    let n: u64 = query.len()
+    let klen: u64 = key.len()
+    let pos: u64 = 0u64
+    while pos <= n {
+        let end: u64 = pos
+        while end < n && query[end] != '&' {
+            end += 1u64
+        }
+        if end >= pos + klen + 1u64 && query[pos + klen] == '=' {
+            let matched: bool = for j in 0u64..klen {
+                if query[pos + j] != key[j] {
+                    break false
+                }
+            } else {
+                true
+            }
+            if matched {
+                return .Some(query[pos + klen + 1u64..end])
+            }
+        }
+        if end >= n {
+            break
+        }
+        pos = end + 1u64
+    }
+    .None
+}
+
+priv fn parse_flag(query: [u8], key: [u8], default_val: bool) -> Option<bool> {
+    let .Some(val) = query_field(query, key) else {
+        return .Some(default_val)
+    }
+    if val.len() == 1u64 && val[0] == '0' {
+        .Some(false)
+    } else if val.len() == 1u64 && val[0] == '1' {
+        .Some(true)
+    } else {
+        .None
+    }
+}
+
+priv fn parse_attempts(query: [u8]) -> Option<u64> {
+    let .Some(val) = query_field(query, b"n") else {
+        return .Some(1u64)
+    }
+    if val.len() == 0u64 {
+        return .None
+    }
+    let n: u64 = 0u64
+    for i in 0u64..val.len() {
+        let ch: u8 = val[i]
+        if ch < '0' || ch > '9' {
+            return .None
+        }
+        n = n * 10u64 + (ch - '0').to_u64()
+        if n > 1000u64 {
+            return .None
+        }
+    }
+    if n == 0u64 { .None } else { .Some(n) }
+}
+
+priv fn handle_solve(query: [u8]) -> Option<std.bytes.Bytes> {
+    let .Some(raw_p) = query_field(query, b"p") else { return .None }
+    let .Some(puzzle) = parse_grid(raw_p) else { return .None }
+    let .Some(attempts) = parse_attempts(query) else { return .None }
+    let .Some(ignore_boxes) = parse_flag(query, b"b", false) else { return .None }
+    let .Some(checked) = parse_flag(query, b"c", true) else { return .None }
+
+    let start_ns: u64 = std.perf.now_ns()
+    let last: Option<Grid> = .None
+    let sink: u64 = 0u64
+    for _ in 0u64..attempts {
+        let p_in: Grid = puzzle.clone()
+        p_in.cells[0] = p_in.cells[0].black_box()
+        last = if checked {
+            solve(p_in, ignore_boxes)
+        } else {
+            search_only(p_in, ignore_boxes)
+        }
+        if last is .Some(g) {
+            sink = (sink + g.cells[0].to_u64()).black_box()
+        }
+    }
+    let elapsed_ns: u64 = std.perf.now_ns() - start_ns
+    let micros: u64 = elapsed_ns / 1000u64
+    let _ = sink.black_box()
+
+    let out = std.bytes.Bytes.with_capacity(220u64)
+    out.push_str("{\"engine\":\"blood\",\"status\":\"")
+    if last is .Some(g) {
+        out.push_str("solved\",\"grid\":\"")
+        push_grid(mut out, g)
+        out.push_str("\",\"checked\":")
+    } else {
+        out.push_str("none\",\"checked\":")
+    }
+    out.push_str(if checked { "true" } else { "false" })
+    out.push_str(",\"n\":")
+    out.push_u64(attempts)
+    out.push_str(",\"micros\":")
+    out.push_u64(micros)
+    out.push_byte('}')
+    .Some(out)
+}
+
+priv fn handle_check(query: [u8]) -> Option<std.bytes.Bytes> {
+    let .Some(raw_p) = query_field(query, b"p") else { return .None }
+    let .Some(raw_g) = query_field(query, b"g") else { return .None }
+    let .Some(puzzle) = parse_grid(raw_p) else { return .None }
+    let .Some(grid) = parse_grid(raw_g) else { return .None }
+    let out = std.bytes.Bytes.with_capacity(32u64)
+    if is_solution(puzzle, grid) {
+        out.push_str("{\"valid\":true}")
+    } else {
+        out.push_str("{\"valid\":false}")
+    }
+    .Some(out)
+}
+
+priv fn find_header_end(buf: [u8]) -> Option<u64> {
+    let n: u64 = buf.len()
+    if n < 4u64 {
+        return .None
+    }
+    for i in 0u64..(n - 3u64) {
+        if buf[i] == '\r' && buf[i + 1u64] == '\n' && buf[i + 2u64] == '\r' && buf[i + 3u64] == '\n' {
+            return .Some(i + 4u64)
+        }
+    }
+    .None
+}
+
+priv fn send_json(fd: std.os.Fd, status: str, body: [u8]) needs { std.sys.Net } {
+    let resp = std.bytes.Bytes.with_capacity(160u64 + body.len())
+    resp.push_str("HTTP/1.1 ")
+    resp.push_str(status)
+    resp.push_str("\r\nContent-Type: application/json\r\nContent-Length: ")
+    resp.push_u64(body.len())
+    resp.push_str("\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+    resp.push_bytes(body)
+    std.sys.Net.send(fd, resp.view_of()) catch { std.sys.IoError { .. } => return }
+    std.sys.Net.shutdown_write(fd) catch { std.sys.IoError { .. } => return }
+}
+
+priv fn handle_client(move fd: std.os.Fd) needs { std.sys.Net } {
+    defer std.sys.Net.close_quiet(move fd)
+    let req = std.bytes.Bytes.with_capacity(1024u64)
+    while req.len() < 4096u64 {
+        let got: u64 = std.sys.Net.recv_upto(fd, mut req, 4096u64 - req.len()) catch {
+            std.sys.IoError { .. } => return,
+        }
+        if got == 0u64 {
+            break
+        }
+        if find_header_end(req.view_of()) is .Some(_) {
+            break
+        }
+    }
+    let raw: [u8] = req.view_of()
+    if raw.len() < 5u64 || raw[0] != 'G' || raw[1] != 'E' || raw[2] != 'T' || raw[3] != ' ' {
+        send_json(fd, "405 Method Not Allowed", b"{\"error\":\"get_only\"}")
+        return
+    }
+    let sp: u64 = 4u64
+    while sp < raw.len() && raw[sp] != ' ' && raw[sp] != '\r' && raw[sp] != '\n' {
+        sp += 1u64
+    }
+    let target: [u8] = raw[4u64..sp]
+    let q_idx: u64 = target.len()
+    for i in 0u64..target.len() {
+        if target[i] == '?' {
+            q_idx = i
+            break
+        }
+    }
+    let path: [u8] = target[0u64..q_idx]
+    let query: [u8] = if q_idx < target.len() { target[q_idx + 1u64..target.len()] } else { b"" }
+
+    if path.eq(b"/info") {
+        send_json(fd, "200 OK", b"{\"engine\":\"blood\"}")
+    } else if path.eq(b"/solve") {
+        if handle_solve(query) is .Some(body) {
+            send_json(fd, "200 OK", body.view_of())
+        } else {
+            send_json(fd, "400 Bad Request", b"{\"error\":\"bad_query\"}")
+        }
+    } else if path.eq(b"/check") {
+        if handle_check(query) is .Some(body) {
+            send_json(fd, "200 OK", body.view_of())
+        } else {
+            send_json(fd, "400 Bad Request", b"{\"error\":\"bad_query\"}")
+        }
+    } else {
+        send_json(fd, "404 Not Found", b"{\"error\":\"not_found\"}")
+    }
+}
+
+priv fn serve_worker() needs { std.sys.Net } {
+    let listener: std.os.Fd = std.sys.Net.listen(
+        std.sys.SocketAddr.localhost(PORT),
+        std.sys.ListenOptions { reuse_addr: true, reuse_port: true, backlog: 128 },
+    ) catch {
+        std.sys.IoError { .. } => return,
+    }
+    defer std.sys.Net.close_quiet(move listener)
+    while true {
+        let client: std.os.Fd = std.sys.Net.accept(listener) catch {
+            std.sys.IoError { .. } => continue,
+        }
+        handle_client(move client)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        scope {
+            let t1 = fork { serve_worker() }
+            let t2 = fork { serve_worker() }
+            let t3 = fork { serve_worker() }
+            serve_worker()
+            std.tasks.Task.join_ok(move t1)
+            std.tasks.Task.join_ok(move t2)
+            std.tasks.Task.join_ok(move t3)
+        }
+    }
+    0u8
+}
+
+test "solve Hard and reject Broken" {
+    let hard_str: [u8] = b"800000000003600000070090200050007000000045700000100030001000068008500010090000400"
+    let expected: [u8] = b"812753649943682175675491283154237896369845721287169534521974368438526917796318452"
+    let .Some(puzzle) = parse_grid(hard_str) else { assert false; return }
+    let .Some(ans) = solve(puzzle, false) else { assert false; return }
+    assert is_solution(puzzle, ans)
+    let out = std.bytes.Bytes.new()
+    push_grid(mut out, ans)
+    assert out.view_of().eq(expected)
+
+    let broken: [u8] = b"550070000600195000098000060800060003400803001700020006060000280000419005000080079"
+    let .Some(bp) = parse_grid(broken) else { assert false; return }
+    assert solve(bp, false).is_none()
+
+    // Bug hunt: skipping boxes breaks the checked grid
+    assert solve(puzzle, true).is_none()
+    let .Some(buggy) = search_only(puzzle, true) else { assert false; return }
+    assert !is_solution(puzzle, buggy)
+}

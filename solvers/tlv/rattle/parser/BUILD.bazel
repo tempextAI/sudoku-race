@@ -1,0 +1,7 @@
+load("//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "tlv",
+    visibility = ["//examples/tlv/rattle/server:__pkg__"],
+    deps = ["//library/std"],
+)
