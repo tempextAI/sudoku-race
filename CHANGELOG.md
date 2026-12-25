@@ -5,6 +5,11 @@ Every GitHub Release includes the matching version section below, and release ar
 
 ## [Unreleased]
 
+### Changed
+
+- Replace hosted CI with `./tools/check-local.sh` for offline source and native checks. Validate the changelog against `v1.0.0`, `v1.1.0` and all local `v*` tags.
+- Check Rust, C++23 and Go HTTP responses against known Sudoku and Binary TLV results and each other on isolated loopback, including checker behavior, malformed requests and all five TLV presets.
+
 ## [v1.1.0] - 2026-12-23
 
 Five-engine release adding **Blood `v0.0.20`** (Slot 5) and **Benchmark #2 (Binary TLV wire frame & FNV-1a checksum parser + fuzz challenge)** across all five matched native `x86-64-v3` compilers (`10` static binaries total).
