@@ -1,6 +1,5 @@
 # Sudoku race & Binary TLV: Rattle, Rust, C++23, Go & Blood
 
-[![Evidence & Native Builds](https://github.com/tempextAI/sudoku-race/actions/workflows/evidence.yml/badge.svg)](https://github.com/tempextAI/sudoku-race/actions/workflows/evidence.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/tempextAI/sudoku-race)](https://github.com/tempextAI/sudoku-race/releases/latest)
 
 Same algorithms. Same inputs. Five native `x86-64-v3` Linux compilers running side by side inside the same air-gapped `FROM scratch` Cloudflare Container CPU (`10` static binaries total across two benchmarks). Rattle also checks machine-verified AnTT proofs at build time: **every checked Sudoku grid solves the puzzle, and the `#[total]` Binary TLV parser terminates with zero out-of-bounds reads and exact byte accounting**.
@@ -67,15 +66,25 @@ cd sudoku-race-v1.1.0-x86_64-unknown-linux-musl
 - Rattle's core Sudoku solver and TLV parser are written in verified `.rt` modules checked against AnTT specs/invariants; their HTTP listeners use `#![dialect(Rust)]` and `#[unconfined]` rather than proving the OS socket layer. Rattle is a research preview (`x86_64-linux` only) rather than a drop-in Cargo/`crates.io` compiler. See the [upstream threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md).
 - Blood (`v0.0.20`, MIT, [anomalyco/blood](https://github.com/anomalyco/blood)) is early pre-alpha with no backward-compatibility guarantees before `1.0`.
 
-## Inspect the evidence with Node 22
+## Local CI
+
+Run [the checks](tools/check-local.sh) from the repository root. CI runs locally only. Both stages work offline with preinstalled tools, use at most two build or test jobs and clean up their temporary files. Run both stages on the same revision, together or on separate machines.
 
 ```sh
-git clone https://github.com/tempextAI/sudoku-race.git
-cd sudoku-race
-node --test rattle/examples/sudoku/tools/{parity,measurements}.test.mjs
+./tools/check-local.sh source  # macOS or Linux
+./tools/check-local.sh native  # Linux with x86-64-v3 execution support
+./tools/check-local.sh all     # both, in order; same as ./tools/check-local.sh
 ```
 
-These tests compare the five paired Rust and Rattle source files and reconstruct the measurement table from `samples.csv` before any compiler is installed. The [architecture guide](ARCHITECTURE.md) shows how the clocks, checker, and bug-hunt path fit together.
+**Source** requires Bash, Git and Node 22. Use a checkout with symlinks and release tags intact. The check validates `CHANGELOG.md` against every local `v*` tag and the published `v1.0.0` and `v1.1.0` releases. It does not fetch missing tags. It checks both shared-page links, compares five Rust/Rattle source pairs, reconstructs the measurement table from `samples.csv` and builds the Cloudflare preview outside the checkout. No compiler, live service or Cloudflare account is needed.
+
+**Native** requires Bash, Rust/Cargo 1.88+ with the Linux target, a C linker, `g++` with C++23, Go 1.24+, Python 3 and an executable temporary directory (`TMPDIR`, default `/tmp`). It runs the locked Rust tests and builds the six Rust, C++ and Go servers. The [HTTP tests](tools/test-native.py) start one server at a time and compare decoded responses against known answers and across engines. They cover Hard, Broken, the box-checker toggle, all five TLV presets, checksums, error offsets and malformed queries. They validate timing fields but do not compare elapsed times.
+
+Use a disposable Linux container with `--network none` to isolate ports `8081`–`8083` and `8091`–`8093`. The runner checks for a container marker and a loopback-only network. In other environments it creates a private network namespace with `unshare` (util-linux) and `ip` (iproute2). Check support as the same unprivileged user with `unshare --user --map-root-user --net sh -ec 'ip link set lo up'`.
+
+For a Linux cross-build, install the Rust target and matching cross toolchain first. For example, run `CC=x86_64-linux-gnu-gcc CXX=x86_64-linux-gnu-g++ ./tools/check-local.sh native` with the default `x86_64-unknown-linux-gnu` target. Set `CARGO_BUILD_TARGET=x86_64-unknown-linux-musl` for a matching musl toolchain. The machine must still execute the target binaries directly or via configured emulation with the target libraries and `x86-64-v3` support. A build alone does not pass.
+
+The separate [Rattle build, proof and live demo checks](rattle/examples/sudoku/README.md#run-locally) need the upstream workspace. The [architecture guide](ARCHITECTURE.md) explains the clocks, checker and Bug hunt.
 
 ## Build from source
 

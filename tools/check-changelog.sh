@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Validates CHANGELOG.md and prints a release section for GitHub release notes.
-#   ./tools/check-changelog.sh          verify Unreleased and all local v* tags
+#   ./tools/check-changelog.sh          verify Unreleased, published releases and local v* tags
 #   ./tools/check-changelog.sh v1.0.0   verify and print the section for v1.0.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,7 +20,9 @@ extract_section() {
                 end = index(rest, "]")
                 if (end > 1) {
                     ver = substr(rest, 1, end - 1)
-                    if (ver == tag || ver == bare || ver == "v" bare) {
+                    date = substr(rest, end + 1)
+                    if ((ver == tag || ver == bare || ver == "v" bare) &&
+                        date ~ /^ - [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
                         found = 1
                         in_sec = 1
                         next
@@ -69,9 +71,11 @@ grep -qE '^## \[v?[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?\] - [0-9]{4}-[0-9]
     exit 1
 }
 
-while IFS= read -r tag; do
+# A failed Git query must not look like a successful check of zero tags.
+# Keep the published baseline covered even in a checkout with partial tags.
+tags=$(git tag -l 'v*')
+printf '%s\n' v1.0.0 v1.1.0 "$tags" | LC_ALL=C sort -u | while IFS= read -r tag; do
     [[ -n $tag ]] || continue
     check_tag "$tag" >/dev/null
-done < <(git tag -l 'v*')
-
-echo "CHANGELOG.md OK"
+    echo "CHANGELOG.md OK: $tag"
+done

@@ -23,7 +23,7 @@ The [specification](rattle/solver/specs/Lib.antt), [loop invariants](rattle/solv
 
 ## Run locally
 
-[Prepare the pinned workspace](../../../README.md#prepare-the-workspace). Start in `.build/upstream/rattle/`, alongside `bootstrap.sh`. Use an x86-64-v3 Linux host with [Rattle built from source](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source), Bazel, rustup, systemd user services and curl. For the Rust build, install the pinned Rust nightly and `x86_64-unknown-linux-musl` standard library.
+For the offline source and six-server checks, use [local CI](../../../README.md#local-ci) in the repository root. For the full Rust/Rattle demo below, [prepare the pinned workspace](../../../README.md#build-from-source). Start in `.build/upstream/rattle/`, alongside `bootstrap.sh`. Use an x86-64-v3 Linux host with [Rattle built from source](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md#building-from-source), Bazel, rustup, systemd user services and curl. For the Rust build, install the pinned Rust nightly and `x86_64-unknown-linux-musl` standard library.
 
 ```sh
 rustup toolchain install nightly-2026-08-15 --profile minimal --target x86_64-unknown-linux-musl
